@@ -1,0 +1,1149 @@
+{
+ "results": [
+  {
+   "id": "https://openalex.org/W4389519118",
+   "doi": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+   "title": "Active Retrieval Augmented Generation",
+   "abstract_inverted_index": {
+    "Despite": [
+     0
+    ],
+    "the": [
+     1
+    ],
+    "remarkable": [
+     2
+    ],
+    "ability": [
+     3
+    ],
+    "of": [
+     4
+    ],
+    "large": [
+     5
+    ],
+    "language": [
+     6
+    ],
+    "models": [
+     7
+    ],
+    "(LMs)": [
+     8
+    ],
+    "to": [
+     9,
+     18
+    ],
+    "comprehend": [
+     10
+    ],
+    "and": [
+     11,
+     20
+    ],
+    "generate": [
+     12
+    ],
+    "language,": [
+     13
+    ],
+    "they": [
+     14
+    ],
+    "have": [
+     15
+    ],
+    "a": [
+     16
+    ],
+    "tendency": [
+     17
+    ],
+    "hallucinate": [
+     19
+    ],
+    "create": [
+     21
+    ],
+    "factually": [
+     22
+    ],
+    "inaccurate": [
+     23
+    ],
+    "output.": [
+     24
+    ],
+    "Augmenting": [
+     25
+    ],
+    "LMs": [
+     26
+    ],
+    "by": [
+     27
+    ],
+    "retrieving": [
+     28
+    ],
+    "information": [
+     29
+    ],
+    "from": [
+     30
+    ],
+    "external": [
+     31
+    ],
+    "knowledge": [
+     32
+    ],
+    "resources": [
+     33
+    ],
+    "is": [
+     34
+    ],
+    "one": [
+     35
+    ],
+    "promising": [
+     36
+    ],
+    "solution.": [
+     37
+    ],
+    "Most": [
+     38
+    ],
+    "existing": [
+     39
+    ]
+   },
+   "publication_year": 2023,
+   "publication_date": "2023-01-01",
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5043295774",
+      "display_name": "Zhengbao Jiang",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-0315-6727",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-0315-6727"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I74973139",
+       "display_name": "Carnegie Mellon University",
+       "ror": "https://ror.org/05x2bcf33",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Zhengbao Jiang",
+     "raw_affiliation_strings": [
+      "Language Technologies Institute, Carnegie Mellon University"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Language Technologies Institute, Carnegie Mellon University",
+       "institution_ids": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5038743835",
+      "display_name": "Frank F. Xu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-9662-7582",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-9662-7582"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I74973139",
+       "display_name": "Carnegie Mellon University",
+       "ror": "https://ror.org/05x2bcf33",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Frank Xu",
+     "raw_affiliation_strings": [
+      "Language Technologies Institute, Carnegie Mellon University"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Language Technologies Institute, Carnegie Mellon University",
+       "institution_ids": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5060885692",
+      "display_name": "Luyu Gao",
+      "type": null,
+      "orcid": "https://orcid.org/0009-0006-5806-3022",
+      "observed_orcids": [
+       "https://orcid.org/0009-0006-5806-3022"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I74973139",
+       "display_name": "Carnegie Mellon University",
+       "ror": "https://ror.org/05x2bcf33",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Luyu Gao",
+     "raw_affiliation_strings": [
+      "Language Technologies Institute, Carnegie Mellon University"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Language Technologies Institute, Carnegie Mellon University",
+       "institution_ids": [
+        "https://openalex.org/I74973139"
+       ]
+      }
+     ]
+    }
+   ],
+   "topics": [
+    {
+     "id": "https://openalex.org/T10028",
+     "display_name": "Topic Modeling",
+     "score": 0.9624000191688538,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1702",
+      "display_name": "Artificial Intelligence"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10286",
+     "display_name": "Information Retrieval and Search Behavior",
+     "score": 0.013899999670684338,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1710",
+      "display_name": "Information Systems"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10181",
+     "display_name": "Natural Language Processing Techniques",
+     "score": 0.013100000098347664,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1702",
+      "display_name": "Artificial Intelligence"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    }
+   ],
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "hybrid",
+    "oa_url": "https://aclanthology.org/2023.emnlp-main.495.pdf",
+    "any_repository_has_fulltext": true
+   },
+   "best_oa_location": {
+    "id": "doi:10.18653/v1/2023.emnlp-main.495",
+    "doi": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+    "pdf_url": "https://aclanthology.org/2023.emnlp-main.495.pdf",
+    "source": {
+     "id": "https://openalex.org/S4363608991",
+     "display_name": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/P4310320244",
+     "host_organization_name": "Association for Computational Linguistics",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320244"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computational Linguistics"
+     ],
+     "type": "conference"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+    "raw_type": "proceedings-article"
+   },
+   "primary_location": {
+    "id": "doi:10.18653/v1/2023.emnlp-main.495",
+    "doi": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/v1/2023.emnlp-main.495",
+    "pdf_url": "https://aclanthology.org/2023.emnlp-main.495.pdf",
+    "source": {
+     "id": "https://openalex.org/S4363608991",
+     "display_name": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/P4310320244",
+     "host_organization_name": "Association for Computational Linguistics",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320244"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computational Linguistics"
+     ],
+     "type": "conference"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Proceedings of the 2023 Conference on Empirical Methods in Natural Language Processing",
+    "raw_type": "proceedings-article"
+   },
+   "biblio": {
+    "volume": null,
+    "issue": null,
+    "first_page": "7969",
+    "last_page": "7992"
+   },
+   "referenced_works": [
+    "https://openalex.org/W2154652894",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2898875342",
+    "https://openalex.org/W2912924812",
+    "https://openalex.org/W2950681488"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W4410705984",
+   "doi": "https://doi.org/10.18653/2026.findings-aacl.151",
+   "title": "Corrective Retrieval Augmented Generation",
+   "abstract_inverted_index": {
+    "Large": [
+     0
+    ],
+    "language": [
+     1
+    ],
+    "models": [
+     2
+    ],
+    "(LLMs)": [
+     3
+    ],
+    "inevitably": [
+     4
+    ],
+    "exhibit": [
+     5
+    ],
+    "hallucinations": [
+     6
+    ],
+    "since": [
+     7
+    ],
+    "the": [
+     8,
+     18,
+     37
+    ],
+    "accuracy": [
+     9
+    ],
+    "of": [
+     10,
+     39
+    ],
+    "generated": [
+     11
+    ],
+    "texts": [
+     12
+    ],
+    "cannot": [
+     13
+    ],
+    "be": [
+     14
+    ],
+    "secured": [
+     15
+    ],
+    "solely": [
+     16
+    ],
+    "by": [
+     17
+    ],
+    "parametric": [
+     19
+    ],
+    "knowledge": [
+     20
+    ],
+    "they": [
+     21
+    ],
+    "encapsulate.": [
+     22
+    ],
+    "Although": [
+     23
+    ],
+    "retrieval-augmented": [
+     24
+    ],
+    "generation": [
+     25
+    ],
+    "(RAG)": [
+     26
+    ],
+    "is": [
+     27
+    ],
+    "a": [
+     28
+    ],
+    "practicable": [
+     29
+    ],
+    "complement": [
+     30
+    ],
+    "to": [
+     31
+    ],
+    "LLMs,": [
+     32
+    ],
+    "it": [
+     33
+    ],
+    "relies": [
+     34
+    ],
+    "heavily": [
+     35
+    ],
+    "on": [
+     36
+    ],
+    "relevance": [
+     38
+    ]
+   },
+   "publication_year": 2026,
+   "publication_date": "2026-01-01",
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5111122150",
+      "display_name": "Shi-Qi Yan",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I126520041",
+       "display_name": "University of Science and Technology of China",
+       "ror": "https://ror.org/04c4dkn09",
+       "country_code": "CN",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I126520041",
+        "https://openalex.org/I19820366"
+       ]
+      }
+     ],
+     "countries": [
+      "CN"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Shi-Qi Yan",
+     "raw_affiliation_strings": [
+      "National Engineering Research Center of Speech and Language Information Processing , University of Science and Technology of China , Hefei , China"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "National Engineering Research Center of Speech and Language Information Processing , University of Science and Technology of China , Hefei , China",
+       "institution_ids": [
+        "https://openalex.org/I126520041"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5005572782",
+      "display_name": "Jia-Chen Gu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8801-1438",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8801-1438"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I161318765",
+       "display_name": "University of California, Los Angeles",
+       "ror": "https://ror.org/046rm7j60",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I161318765"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Jia-Chen Gu",
+     "raw_affiliation_strings": [
+      "Department of Computer Science , University of California , Los Angeles"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Department of Computer Science , University of California , Los Angeles",
+       "institution_ids": [
+        "https://openalex.org/I161318765"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5100808578",
+      "display_name": "Yun Zhu",
+      "type": null,
+      "orcid": null,
+      "observed_orcids": []
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I4210090411",
+       "display_name": "Google DeepMind (United Kingdom)",
+       "ror": "https://ror.org/00971b260",
+       "country_code": "GB",
+       "type": "company",
+       "lineage": [
+        "https://openalex.org/I4210090411",
+        "https://openalex.org/I4210128969"
+       ]
+      }
+     ],
+     "countries": [
+      "GB"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Yun Zhu",
+     "raw_affiliation_strings": [
+      "Google DeepMind"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Google DeepMind",
+       "institution_ids": [
+        "https://openalex.org/I4210090411"
+       ]
+      }
+     ]
+    }
+   ],
+   "topics": [
+    {
+     "id": "https://openalex.org/T10028",
+     "display_name": "Topic Modeling",
+     "score": 0.9365000128746033,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1702",
+      "display_name": "Artificial Intelligence"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10286",
+     "display_name": "Information Retrieval and Search Behavior",
+     "score": 0.04830000177025795,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1710",
+      "display_name": "Information Systems"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T11714",
+     "display_name": "Multimodal Machine Learning Applications",
+     "score": 0.006300000008195639,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1707",
+      "display_name": "Computer Vision and Pattern Recognition"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    }
+   ],
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "gold",
+    "oa_url": "https://aclanthology.org/2026.findings-aacl.151.pdf",
+    "any_repository_has_fulltext": true
+   },
+   "best_oa_location": {
+    "id": "doi:10.18653/2026.findings-aacl.151",
+    "doi": "https://doi.org/10.18653/2026.findings-aacl.151",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/2026.findings-aacl.151",
+    "pdf_url": "https://aclanthology.org/2026.findings-aacl.151.pdf",
+    "source": null,
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Findings of the Association for Computational Linguistics: IJCNLP-AACL 2026",
+    "raw_type": "proceedings-article"
+   },
+   "primary_location": {
+    "id": "doi:10.18653/2026.findings-aacl.151",
+    "doi": "https://doi.org/10.18653/2026.findings-aacl.151",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/2026.findings-aacl.151",
+    "pdf_url": "https://aclanthology.org/2026.findings-aacl.151.pdf",
+    "source": null,
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Findings of the Association for Computational Linguistics: IJCNLP-AACL 2026",
+    "raw_type": "proceedings-article"
+   },
+   "biblio": {
+    "volume": null,
+    "issue": null,
+    "first_page": "2991",
+    "last_page": "3003"
+   },
+   "referenced_works": [
+    "https://openalex.org/W2889787757",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W3034671305",
+    "https://openalex.org/W3098425262",
+    "https://openalex.org/W3126311744"
+   ]
+  },
+  {
+   "id": "https://openalex.org/W4402670290",
+   "doi": "https://doi.org/10.18653/v1/2024.findings-acl.372",
+   "title": "Benchmarking Retrieval-Augmented Generation for Medicine",
+   "abstract_inverted_index": {
+    "While": [
+     0
+    ],
+    "large": [
+     1
+    ],
+    "language": [
+     2
+    ],
+    "models": [
+     3
+    ],
+    "(LLMs)": [
+     4
+    ],
+    "have": [
+     5
+    ],
+    "achieved": [
+     6
+    ],
+    "state-of-the-art": [
+     7
+    ],
+    "performance": [
+     8
+    ],
+    "on": [
+     9
+    ],
+    "a": [
+     10,
+     32
+    ],
+    "wide": [
+     11
+    ],
+    "range": [
+     12
+    ],
+    "of": [
+     13
+    ],
+    "medical": [
+     14
+    ],
+    "question": [
+     15
+    ],
+    "answering": [
+     16
+    ],
+    "(QA)": [
+     17
+    ],
+    "tasks,": [
+     18
+    ],
+    "they": [
+     19
+    ],
+    "still": [
+     20
+    ],
+    "face": [
+     21
+    ],
+    "challenges": [
+     22
+    ],
+    "with": [
+     23
+    ],
+    "hallucinations": [
+     24
+    ],
+    "and": [
+     25,
+     35
+    ],
+    "outdated": [
+     26
+    ],
+    "knowledge.": [
+     27
+    ],
+    "Retrieval-augmented": [
+     28
+    ],
+    "generation": [
+     29
+    ],
+    "(RAG)": [
+     30
+    ],
+    "is": [
+     31
+    ],
+    "promising": [
+     33
+    ],
+    "solution": [
+     34
+    ],
+    "has": [
+     36
+    ],
+    "been": [
+     37
+    ],
+    "widely": [
+     38
+    ],
+    "adopted.": [
+     39
+    ]
+   },
+   "publication_year": 2024,
+   "publication_date": "2024-01-01",
+   "authorships": [
+    {
+     "author_position": "first",
+     "author": {
+      "id": "https://openalex.org/A5047322230",
+      "display_name": "Guangzhi Xiong",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-8049-5298",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-8049-5298"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1299303238",
+       "display_name": "National Institutes of Health",
+       "ror": "https://ror.org/01cwqze88",
+       "country_code": "US",
+       "type": "government",
+       "lineage": [
+        "https://openalex.org/I1299022934",
+        "https://openalex.org/I1299303238"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I51556381",
+       "display_name": "University of Virginia",
+       "ror": "https://ror.org/0153tk833",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I51556381"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Guangzhi Xiong",
+     "raw_affiliation_strings": [
+      "Univeristy of Virginia ♡ National Library of Medicine , National Institutes of Health"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Univeristy of Virginia ♡ National Library of Medicine , National Institutes of Health",
+       "institution_ids": [
+        "https://openalex.org/I1299303238",
+        "https://openalex.org/I51556381"
+       ]
+      }
+     ]
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5100611571",
+      "display_name": "Qiao Jin",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0002-1268-7239",
+      "observed_orcids": [
+       "https://orcid.org/0000-0002-1268-7239"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [],
+     "countries": [],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Qiao Jin",
+     "raw_affiliation_strings": [],
+     "raw_orcid": null,
+     "affiliations": []
+    },
+    {
+     "author_position": "middle",
+     "author": {
+      "id": "https://openalex.org/A5083081872",
+      "display_name": "Zhiyong Lu",
+      "type": null,
+      "orcid": "https://orcid.org/0000-0001-9998-916X",
+      "observed_orcids": [
+       "https://orcid.org/0000-0001-9998-916X",
+       "https://orcid.org/0000-0002-8301-9553"
+      ]
+     },
+     "acted_on_behalf_of": [],
+     "institutions": [
+      {
+       "id": "https://openalex.org/I1299303238",
+       "display_name": "National Institutes of Health",
+       "ror": "https://ror.org/01cwqze88",
+       "country_code": "US",
+       "type": "government",
+       "lineage": [
+        "https://openalex.org/I1299022934",
+        "https://openalex.org/I1299303238"
+       ]
+      },
+      {
+       "id": "https://openalex.org/I51556381",
+       "display_name": "University of Virginia",
+       "ror": "https://ror.org/0153tk833",
+       "country_code": "US",
+       "type": "education",
+       "lineage": [
+        "https://openalex.org/I51556381"
+       ]
+      }
+     ],
+     "countries": [
+      "US"
+     ],
+     "is_corresponding": false,
+     "contributor_roles": [],
+     "raw_author_name": "Zhiyong Lu",
+     "raw_affiliation_strings": [
+      "Univeristy of Virginia ♡ National Library of Medicine , National Institutes of Health"
+     ],
+     "raw_orcid": null,
+     "affiliations": [
+      {
+       "raw_affiliation_string": "Univeristy of Virginia ♡ National Library of Medicine , National Institutes of Health",
+       "institution_ids": [
+        "https://openalex.org/I1299303238",
+        "https://openalex.org/I51556381"
+       ]
+      }
+     ]
+    }
+   ],
+   "topics": [
+    {
+     "id": "https://openalex.org/T10028",
+     "display_name": "Topic Modeling",
+     "score": 0.5776000022888184,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1702",
+      "display_name": "Artificial Intelligence"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T10286",
+     "display_name": "Information Retrieval and Search Behavior",
+     "score": 0.2549000084400177,
+     "subfield": {
+      "id": "https://openalex.org/subfields/1710",
+      "display_name": "Information Systems"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/17",
+      "display_name": "Computer Science"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/3",
+      "display_name": "Physical Sciences"
+     }
+    },
+    {
+     "id": "https://openalex.org/T11636",
+     "display_name": "Artificial Intelligence in Healthcare and Education",
+     "score": 0.08009999990463257,
+     "subfield": {
+      "id": "https://openalex.org/subfields/2718",
+      "display_name": "Health Informatics"
+     },
+     "field": {
+      "id": "https://openalex.org/fields/27",
+      "display_name": "Medicine"
+     },
+     "domain": {
+      "id": "https://openalex.org/domains/4",
+      "display_name": "Health Sciences"
+     }
+    }
+   ],
+   "open_access": {
+    "is_oa": true,
+    "oa_status": "hybrid",
+    "oa_url": "https://aclanthology.org/2024.findings-acl.372.pdf",
+    "any_repository_has_fulltext": true
+   },
+   "best_oa_location": {
+    "id": "doi:10.18653/v1/2024.findings-acl.372",
+    "doi": "https://doi.org/10.18653/v1/2024.findings-acl.372",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/v1/2024.findings-acl.372",
+    "pdf_url": "https://aclanthology.org/2024.findings-acl.372.pdf",
+    "source": {
+     "id": "https://openalex.org/S4363605144",
+     "display_name": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/P4310320244",
+     "host_organization_name": "Association for Computational Linguistics",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320244"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computational Linguistics"
+     ],
+     "type": "conference"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Findings of the Association for Computational Linguistics ACL 2024",
+    "raw_type": "proceedings-article"
+   },
+   "primary_location": {
+    "id": "doi:10.18653/v1/2024.findings-acl.372",
+    "doi": "https://doi.org/10.18653/v1/2024.findings-acl.372",
+    "is_oa": true,
+    "landing_page_url": "https://doi.org/10.18653/v1/2024.findings-acl.372",
+    "pdf_url": "https://aclanthology.org/2024.findings-acl.372.pdf",
+    "source": {
+     "id": "https://openalex.org/S4363605144",
+     "display_name": "Findings of the Association for Computational Linguistics: ACL (Findings of ACL)",
+     "issn_l": null,
+     "issn": null,
+     "is_oa": false,
+     "is_in_doaj": false,
+     "is_core": false,
+     "listed_in": [],
+     "host_organization": "https://openalex.org/P4310320244",
+     "host_organization_name": "Association for Computational Linguistics",
+     "host_organization_lineage": [
+      "https://openalex.org/P4310320244"
+     ],
+     "host_organization_lineage_names": [
+      "Association for Computational Linguistics"
+     ],
+     "type": "conference"
+    },
+    "license": "cc-by",
+    "license_id": "https://openalex.org/licenses/cc-by",
+    "version": "publishedVersion",
+    "is_accepted": true,
+    "is_published": true,
+    "raw_source_name": "Findings of the Association for Computational Linguistics ACL 2024",
+    "raw_type": "proceedings-article"
+   },
+   "biblio": {
+    "volume": null,
+    "issue": null,
+    "first_page": "6233",
+    "last_page": "6251"
+   },
+   "referenced_works": [
+    "https://openalex.org/W1981208470",
+    "https://openalex.org/W2054070929",
+    "https://openalex.org/W2148972377",
+    "https://openalex.org/W2162965868",
+    "https://openalex.org/W2801930304"
+   ]
+  }
+ ]
+}

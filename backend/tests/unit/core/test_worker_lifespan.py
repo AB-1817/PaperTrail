@@ -1,4 +1,4 @@
-"""The API runs the outbox consumer only when no separate worker service does."""
+"""The API runs the background services only when no separate worker service does."""
 
 from __future__ import annotations
 
@@ -6,8 +6,7 @@ import asyncio
 
 import pytest
 
-from app import main
-from app.outbox import worker
+from app import background, main
 
 
 @pytest.mark.parametrize(("enabled", "expected_starts"), [(True, 1), (False, 0)])
@@ -20,7 +19,7 @@ async def test_lifespan_respects_run_worker_in_api(
         starts.append(True)
         await asyncio.Event().wait()
 
-    monkeypatch.setattr(worker, "outbox_worker_loop", fake_loop)
+    monkeypatch.setattr(background, "run_background_services", fake_loop)
     monkeypatch.setattr(main.settings, "run_worker_in_api", enabled)
 
     async with main.lifespan(main.app):

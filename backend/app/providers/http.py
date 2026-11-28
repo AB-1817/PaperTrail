@@ -1,78 +1,56 @@
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import time
-from dataclasses import dataclass, field
 
 import httpx
 import structlog
-from tenacity import retry, retry_if_exception_type, stop_after_attempt, wait_exponential_jitter
+
+from app.providers.base import BudgetExhaustedError, ProviderError, RateLimitedError
+from app.providers.throttle import PROVIDER_QUOTAS, ThrottleStore, get_throttle_store
 
 logger = structlog.get_logger(__name__)
 
-
-class MemoryCache:
-    def __init__(self) -> None:
-        self._items: dict[str, tuple[float, str]] = {}
-
-    def get(self, key: str) -> str | None:
-        item = self._items.get(key)
-        if item is None:
-            return None
-        expires, value = item
-        if expires < time.monotonic():
-            self._items.pop(key, None)
-            return None
-        return value
-
-    def set(self, key: str, value: str, ttl_seconds: int) -> None:
-        self._items[key] = (time.monotonic() + ttl_seconds, value)
+USER_AGENT = "PaperTrail/0.3"
+MAX_ATTEMPTS = 3
+MAX_RETRY_AFTER_SECONDS = 60.0
+# arXiv allows a single connection at a time.
+_SINGLE_CONNECTION = {"arxiv"}
+_connection_locks: dict[tuple[str, int], asyncio.Lock] = {}
 
 
-@dataclass
-class FixedWindowLimiter:
-    """In-process limiter used by a single API worker. Limits are [U] until verified."""
-
-    max_calls: int
-    period_seconds: float
-    events: list[float] = field(default_factory=list)
-
-    def allow(self, now: float | None = None) -> bool:
-        current = time.monotonic() if now is None else now
-        self.events = [stamp for stamp in self.events if current - stamp < self.period_seconds]
-        if len(self.events) >= self.max_calls:
-            return False
-        self.events.append(current)
-        return True
-
-    def retry_after(self, now: float | None = None) -> float:
-        current = time.monotonic() if now is None else now
-        if not self.events:
-            return 0.0
-        return max(0.0, self.period_seconds - (current - self.events[0]))
+def _connection_lock(name: str) -> asyncio.Lock:
+    key = (name, id(asyncio.get_running_loop()))
+    return _connection_locks.setdefault(key, asyncio.Lock())
 
 
-# Per-provider ceilings from the blueprint. Treat as unverified until checked.
-PROVIDER_LIMITS: dict[str, tuple[int, float]] = {
-    "openalex": (10, 1.0),
-    "semantic_scholar": (1, 1.0),
-    "semantic_scholar_keyed": (10, 1.0),
-    "arxiv": (3, 1.0),
-    "crossref": (50, 1.0),
-    "unpaywall": (10, 1.0),
-}
-
-
-def limiter_for(provider: str) -> FixedWindowLimiter:
-    max_calls, period = PROVIDER_LIMITS[provider]
-    return FixedWindowLimiter(max_calls=max_calls, period_seconds=period)
+def cache_key(name: str, url: str, params: dict[str, str]) -> str:
+    query = "&".join(f"{k}={params[k]}" for k in sorted(params))
+    digest = hashlib.sha256(f"{url}?{query}".encode()).hexdigest()
+    return f"pt:cache:{name}:{digest}"
 
 
 class ProviderHTTP:
-    def __init__(self, name: str, limiter: FixedWindowLimiter, cache: MemoryCache) -> None:
+    """Cached, rate-limited GET with retries for one provider.
+
+    Secrets belong in `headers`: URLs and query strings may be logged and cached.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        quota_name: str | None = None,
+        store: ThrottleStore | None = None,
+        max_wait_seconds: float = 60.0,
+        retry_base_seconds: float = 0.5,
+    ) -> None:
         self.name = name
-        self.limiter = limiter
-        self.cache = cache
+        self.quota_name = quota_name or name
+        self.quota = PROVIDER_QUOTAS[self.quota_name]
+        self.store = store or get_throttle_store()
+        self.max_wait_seconds = max_wait_seconds
+        self.retry_base_seconds = retry_base_seconds
 
     async def get_text(
         self,
@@ -81,44 +59,65 @@ class ProviderHTTP:
         headers: dict[str, str] | None = None,
         ttl_seconds: int = 3600,
     ) -> str:
-        key = url + "|" + "&".join(f"{k}={params[k]}" for k in sorted(params))
-        cached = self.cache.get(key)
-        if cached is not None:
-            logger.info("provider_cache_hit", provider=self.name)
-            return cached
-        await self._acquire()
-        body = await self._fetch(url, params, headers or {})
-        self.cache.set(key, body, ttl_seconds)
+        """Return the response body. `ttl_seconds=0` bypasses the cache."""
+        key = cache_key(self.name, url, params)
+        if ttl_seconds > 0:
+            cached = await self.store.get(key)
+            if cached is not None:
+                logger.info("provider_cache_hit", provider=self.name)
+                return cached
+        if self.name in _SINGLE_CONNECTION:
+            async with _connection_lock(self.name):
+                body = await self._fetch(url, params, headers or {})
+        else:
+            body = await self._fetch(url, params, headers or {})
+        if ttl_seconds > 0:
+            await self.store.set(key, body, ttl_seconds)
         return body
 
     async def _acquire(self) -> None:
-        if self.limiter.allow():
-            return
-        logger.warning("rate_limit_blocked", provider=self.name)
-        await asyncio.sleep(self.limiter.retry_after())
-        if self.limiter.allow():
-            return
-        logger.warning("rate_limit_blocked", provider=self.name)
-        from app.providers.base import RateLimitedError
+        deadline = time.monotonic() + self.max_wait_seconds
+        while True:
+            wait = await self.store.take(self.quota_name, self.quota)
+            if wait <= 0:
+                return
+            if time.monotonic() + wait > deadline:
+                logger.warning("rate_limit_blocked", provider=self.name)
+                raise RateLimitedError(self.name)
+            await asyncio.sleep(wait)
 
-        raise RateLimitedError(self.name)
-
-    @retry(
-        stop=stop_after_attempt(3),
-        wait=wait_exponential_jitter(initial=0.2, max=4),
-        retry=retry_if_exception_type(httpx.HTTPError),
-        reraise=True,
-    )
     async def _fetch(self, url: str, params: dict[str, str], headers: dict[str, str]) -> str:
-        started = time.perf_counter()
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            response = await client.get(url, params=params, headers=headers)
-            response.raise_for_status()
-        logger.info(
-            "provider_request",
-            provider=self.name,
-            endpoint=url,
-            status_code=response.status_code,
-            latency_ms=round((time.perf_counter() - started) * 1000, 1),
-        )
-        return response.text
+        request_headers = {"User-Agent": USER_AGENT, **headers}
+        failure = ProviderError(self.name, "request not attempted")
+        for attempt in range(1, MAX_ATTEMPTS + 1):
+            await self._acquire()
+            delay = self.retry_base_seconds * 2 ** (attempt - 1)
+            started = time.perf_counter()
+            try:
+                async with httpx.AsyncClient(timeout=30.0, follow_redirects=True) as client:
+                    response = await client.get(url, params=params, headers=request_headers)
+            except httpx.TransportError as exc:
+                failure = ProviderError(self.name, f"transport error: {type(exc).__name__}")
+            else:
+                status = response.status_code
+                logger.info(
+                    "provider_request",
+                    provider=self.name,
+                    endpoint=url,
+                    status_code=status,
+                    latency_ms=round((time.perf_counter() - started) * 1000, 1),
+                )
+                if status < 400:
+                    return response.text
+                if status == 429 and response.headers.get("x-ratelimit-remaining") == "0":
+                    reset = int(float(response.headers.get("x-ratelimit-reset", "3600")))
+                    raise BudgetExhaustedError(self.name, reset)
+                failure = ProviderError(self.name, f"HTTP {status}", status)
+                if status != 429 and status < 500:
+                    raise failure
+                retry_after = response.headers.get("retry-after", "")
+                if retry_after.isdigit():
+                    delay = min(float(retry_after), MAX_RETRY_AFTER_SECONDS)
+            if attempt < MAX_ATTEMPTS:
+                await asyncio.sleep(delay)
+        raise failure

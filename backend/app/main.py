@@ -40,15 +40,15 @@ limiter = Limiter(key_func=get_remote_address, default_limits=["200/minute"])
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
+    from app.background import run_background_services
     from app.core.sentry import init_sentry
-    from app.outbox.worker import outbox_worker_loop
 
     init_sentry()
     if not settings.run_worker_in_api:
         yield
         return
 
-    worker_task = asyncio.create_task(outbox_worker_loop())
+    worker_task = asyncio.create_task(run_background_services())
     try:
         yield
     finally:

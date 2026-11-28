@@ -1,5 +1,45 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 2 (ingestion) — 28 November 2026
+
+### Changed
+- One write path (`ingestion/persist.py`) for search, ingestion jobs and the harvester. Matching order: DOI, title + first author + year, provider id; merges fill empty fields only; concurrent writers are serialized. Fixes the ORCID insert failure and duplicate rows for papers without a DOI.
+- No made-up ids: search and paper detail return stored rows only and report failures (503/502, `degraded` in search metadata, a notice in the UI). HTTP errors use the standard response envelope.
+- Providers: shared Redis token bucket and response cache; failures raise; OpenAlex null-object crash, reference ids, API key header, 100 per page; arXiv 1 request per 3 s; reference and citation lookups for OpenAlex and Semantic Scholar; Crossref reference DOIs; Unpaywall wired and skipped without a configured email.
+- References are stored, their DOIs looked up, cited works linked, and the most cited missing works fetched.
+- Harvester runs beside the outbox worker: bootstrap to 2,000 papers, daily refresh, checkpoints, per-provider budget pauses, one active instance, cap of 10,000.
+- Migration `20261120000006`: row level security on 12 tables that had none, `normalize_title` index, reference columns and uniqueness, `harvest_state`.
+- Removed the unused in-memory deduplicator; `types-redis` removed (redis ships its own types); respx 0.23.1.
+
+### Recorded runs (working copy)
+```
+ruff check app tests            -> All checks passed!
+ruff format --check app tests   -> 137 files already formatted
+mypy app                        -> Success: no issues found in 108 source files
+pytest tests -q                 -> 101 passed (72 unit/security, 29 integration on postgres:15-alpine)
+pip-audit                       -> No known vulnerabilities found
+npm run type-check / lint       -> exit 0
+npm run build                   -> Compiled successfully; 13/13 static pages
+npm audit --audit-level=high    -> found 0 vulnerabilities
+```
+Live harvest into a throwaway database (real OpenAlex and arXiv, no key or email sent;
+2 topics, page size 25, minimum 80):
+```
+cycle 1: mode=bootstrap pages=4 inserted=122 updated=3 linked=478 total=122
+cycle 2: mode=refresh   pages=4 inserted=123 updated=2 linked=370 total=245
+papers 245 | sources 248 (arxiv 100, openalex 148) | papers without a source 0
+duplicate normalized title+year 0 | with abstract 244 | references 9377
+references with DOI 2573 | linked (graph edges) 848 | jobs completed 8
+database size 16 MB | throttle backend: redis
+```
+
+### Not done or not verified
+- The hosted database is not filled: `DATABASE_URL` still points to the local database, and migrations 004-006 are applied to neither.
+- Until migration 006 is applied to the database in `DATABASE_URL`, storing papers fails (search returns 503) and the harvester waits.
+- Semantic Scholar, Crossref and Unpaywall limits are unverified [U]; their adapters were not exercised against the live services.
+- `search` still fetches live per request and page 2 is still empty (Phase 3).
+- `GET /ingestion/jobs/{id}` is still readable by any signed-in user (Phase 9).
+
 ## Audit remediation, Phase 1 (build) — 28 November 2026
 
 Commit under test: `4383ef9`.

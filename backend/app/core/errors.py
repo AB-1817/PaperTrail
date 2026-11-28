@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import uuid
+from http import HTTPStatus
 from typing import Any
 
 import structlog
@@ -8,6 +9,7 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 logger = structlog.get_logger(__name__)
 
@@ -71,6 +73,16 @@ def register_exception_handlers(app: FastAPI) -> None:
             str(exc.errors()),
             rid,
         )
+
+    @app.exception_handler(StarletteHTTPException)
+    async def http_error_handler(request: Request, exc: StarletteHTTPException) -> JSONResponse:
+        rid = getattr(request.state, "request_id", str(uuid.uuid4()))
+        phrase = HTTPStatus(exc.status_code).phrase
+        response = _error_response(
+            exc.status_code, phrase.upper().replace(" ", "_"), str(exc.detail), rid
+        )
+        response.headers.update(exc.headers or {})
+        return response
 
     @app.exception_handler(404)
     async def not_found_handler(request: Request, exc: Any) -> JSONResponse:

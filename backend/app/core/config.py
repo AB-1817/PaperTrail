@@ -27,7 +27,8 @@ class Settings(BaseSettings):
     # ── Database (direct / session pooler — NOT transaction pooler) ──────────
     database_url: str  # postgresql+asyncpg://...
 
-    # Run the outbox worker inside the API process (off when a worker service runs).
+    # Run the outbox worker and harvester inside the API process
+    # (off when a worker service runs).
     run_worker_in_api: bool = True
 
     # ── Qdrant ───────────────────────────────────────────────────────────────
@@ -39,9 +40,27 @@ class Settings(BaseSettings):
 
     # ── Provider APIs ────────────────────────────────────────────────────────
     semantic_scholar_api_key: str = ""
-    openalex_email: str = ""
+    openalex_api_key: str = ""  # optional; raises the free daily budget
     crossref_email: str = ""
     unpaywall_email: str = ""
+
+    # Keep complete provider responses in paper_sources.raw_metadata. Off by default:
+    # abstract indexes and reference lists are already stored and dominate the size.
+    store_full_raw_metadata: bool = False
+
+    # ── Harvester (runs next to the outbox worker) ───────────────────────────
+    harvest_enabled: bool = True
+    harvest_topics: str = (
+        "large language models,retrieval augmented generation,information retrieval,"
+        "natural language processing,computer vision,graph neural networks,"
+        "reinforcement learning,recommender systems,diffusion models,transformer architectures"
+    )
+    harvest_min_papers: int = 2000
+    # No refresh or reference expansion beyond this size (storage budget).
+    harvest_max_papers: int = 10000
+    harvest_page_size: int = Field(default=50, ge=1, le=100)
+    harvest_interval_hours: int = Field(default=24, ge=1)
+    harvest_reference_expansion: int = Field(default=100, ge=0)
 
     # ── LLM ──────────────────────────────────────────────────────────────────
     openai_api_key: str = ""
@@ -81,6 +100,10 @@ class Settings(BaseSettings):
     @property
     def allowed_origins_list(self) -> list[str]:
         return [o.strip() for o in self.allowed_origins.split(",") if o.strip()]
+
+    @property
+    def harvest_topics_list(self) -> list[str]:
+        return [t.strip() for t in self.harvest_topics.split(",") if t.strip()]
 
     @property
     def pdf_allowed_domains_list(self) -> list[str]:

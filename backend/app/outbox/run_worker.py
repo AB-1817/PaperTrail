@@ -1,13 +1,13 @@
-"""Standalone entry point for the outbox worker process."""
+"""Standalone worker process: outbox indexing and the paper harvester."""
 
 from __future__ import annotations
 
 import asyncio
 
+from app.background import run_background_services
 from app.core.logging import configure_logging
-from app.outbox.worker import outbox_worker_loop
 
 configure_logging()
 
 if __name__ == "__main__":
-    asyncio.run(outbox_worker_loop())
+    asyncio.run(run_background_services())

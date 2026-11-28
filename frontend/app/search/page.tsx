@@ -16,6 +16,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   let total = 0;
   let errorMsg: string | null = null;
   let liveSourced = false;
+  let degradedNote: string | null = null;
 
   if (q.trim()) {
     const res = await searchPapers(q, pageNum, strategy);
@@ -25,6 +26,16 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       papers = res.data || [];
       total = res.meta?.total ?? papers.length;
       liveSourced = res.meta?.live_sourced === true;
+      if (res.meta?.degraded) {
+        const providers = res.meta.failed_providers ?? [];
+        const unsaved = res.meta.persist_failures ?? 0;
+        degradedNote = [
+          providers.length ? `Unavailable: ${providers.join(", ")}.` : "",
+          unsaved ? `${unsaved} result(s) could not be saved and are not shown.` : "",
+        ]
+          .filter(Boolean)
+          .join(" ");
+      }
     }
   }
 
@@ -61,6 +72,15 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         {errorMsg && (
           <div className="p-4 mb-6 text-xs bg-surface border border-error/30 text-error rounded-lg">
             {errorMsg}
+          </div>
+        )}
+
+        {degradedNote && (
+          <div
+            role="status"
+            className="p-4 mb-6 text-xs bg-surface border border-gold/40 text-stone rounded-lg"
+          >
+            Partial results. {degradedNote}
           </div>
         )}
 

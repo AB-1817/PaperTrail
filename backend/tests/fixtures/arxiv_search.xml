@@ -1,0 +1,73 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<feed xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:arxiv="http://arxiv.org/schemas/atom" xmlns="http://www.w3.org/2005/Atom">
+  <id>https://arxiv.org/api/eQm6KiXHIUfYfoQlSGRwFHWQIgw</id>
+  <title>arXiv Query: search_query=all:"retrieval augmented generation"&amp;id_list=&amp;start=0&amp;max_results=3</title>
+  <updated>2026-11-28T08:08:57Z</updated>
+  <link href="https://arxiv.org/api/query?search_query=all:%22retrieval+augmented+generation%22&amp;start=0&amp;max_results=3&amp;id_list=" type="application/atom+xml"/>
+  <opensearch:itemsPerPage>3</opensearch:itemsPerPage>
+  <opensearch:totalResults>6378</opensearch:totalResults>
+  <opensearch:startIndex>0</opensearch:startIndex>
+  <entry>
+    <id>http://arxiv.org/abs/2611.34188v1</id>
+    <title>MINE: A Training-Free Defense against Indirect Prompt Injection via Mutual Information and Embedding Variance</title>
+    <updated>2026-11-25T11:16:43Z</updated>
+    <link href="https://arxiv.org/abs/2611.34188v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.34188v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Existing defenses against indirect prompt injection in retrieval-augmented generation (RAG) are inherently reactive: prompt-engineering methods are often overridden by the injected instructions, while supervised detectors must be retrained for each new attack style. We propose a different paradigm: defend by maximizing relevance, not by detecting attacks. Our method, MINE, is training-free and attack-agnostic, and it also serves as a query-conditioned reranker. To evaluate defenses under realistic conditions, we introduce LC-Inj-SQuAD, a long-context benchmark with an average of 4,032 words per context. We evaluate on four datasets spanning short-context QA (Inj-SQuAD, Inj-TriviaQA), long-context QA (LC-Inj-SQuAD), and agent tool-call injection (InjecAgent). Across all four, MINE achieves the best accuracy--security trade-off among training-free defenses. It is also the only defense that stays usable against a fully adaptive attacker, generalizes to agent tool-call injection, and achieves the lowest inference latency on long contexts.</summary>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-25T11:16:43Z</published>
+    <arxiv:comment>To appear in Proceedings of EACL 2027 (Main conference paper)</arxiv:comment>
+    <arxiv:primary_category term="cs.CL"/>
+    <author>
+      <name>Truong Phan</name>
+    </author>
+    <author>
+      <name>Ngoc-Quan Pham</name>
+    </author>
+    <author>
+      <name>Dat Quoc Nguyen</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.33890v1</id>
+    <title>Privacy-Aware Adaptive Client Selection for Federated Retrieval-Augmented Generation</title>
+    <updated>2026-11-25T07:05:49Z</updated>
+    <link href="https://arxiv.org/abs/2611.33890v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.33890v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Federated retrieval-augmented generation retrieves evidence from distributed corpora. However, broadcasting queries to all clients increases the retrieval burden and query exposure. We present Privacy-Aware Adaptive Client Selection for Federated Retrieval-Augmented Generation (PACS-FedRAG), an online selector that takes into account perturbed semantic profiles along with evidence feedback, latency, payload cost, and exploration. In a ten-client setting where three clients are chosen, the archived end-to-end benchmark reports an evidence overlap of 0.372 and an answer accuracy of 0.287. The retrieval-only evaluation, on the other hand, reuses a full-broadcast baseline with a different fusion tie-breaking policy. Rank fusion across disjoint client corpora imposes an overlap ceiling of 0.375, limiting its interpretation as a relevance measure. Answer accuracy is below the fixed-label diagnostic of 0.645, and raw generator responses are unavailable for parser verification. Corrected baselines and a new answer-level evaluation are needed to assess whether quality is preserved. Selecting three clients reduces the number of query recipients by 70%. Profile perturbation does not provide confidentiality of queries or passages.</summary>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.DC" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-25T07:05:49Z</published>
+    <arxiv:primary_category term="cs.IR"/>
+    <author>
+      <name>Ali Shams Saryazd</name>
+    </author>
+    <author>
+      <name>Abolfazl Gandomi</name>
+    </author>
+  </entry>
+  <entry>
+    <id>http://arxiv.org/abs/2611.33497v1</id>
+    <title>CA-RAG: Constraint-Aligned Retrieval for Structurally Faithful Long-Form Generation</title>
+    <updated>2026-11-24T22:18:26Z</updated>
+    <link href="https://arxiv.org/abs/2611.33497v1" rel="alternate" type="text/html"/>
+    <link href="https://arxiv.org/pdf/2611.33497v1" rel="related" type="application/pdf" title="pdf"/>
+    <summary>Retrieval-augmented generation (RAG) typically optimises evidence selection for semantic relevance, whereas compliance-sensitive long-form generation also requires evidence supporting explicit structural obligations. Semantically relevant retrieval may therefore omit information needed for mandatory downstream clauses. We propose Constraint-Aligned RAG (CA-RAG), a retrieval-conditioning framework that augments section-specific queries with ontology-derived structural constraints and policy-grounded knowledge-graph relations before evidence selection. Retrieval-only evaluation with manually annotated evidence shows consistent improvements across retrieval budgets. At $k=6$, CA-RAG increases Precision@$k$ from $0.5268$ to $0.5692$, pooled Recall@$k$ from $0.5402$ to $0.5950$, and F1@$k$ from $0.5389$ to $0.5672$ over standard RAG. Generation experiments further show improvements in compliance and reliability in several model--domain settings, while generation-only constraints achieve higher clause coverage but lower overall compliance and reliability. These results indicate that structurally aligned retrieval can improve evidence sufficiency in compliance-sensitive long-form generation.</summary>
+    <category term="cs.AI" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.CL" scheme="http://arxiv.org/schemas/atom"/>
+    <category term="cs.IR" scheme="http://arxiv.org/schemas/atom"/>
+    <published>2026-11-24T22:18:26Z</published>
+    <arxiv:comment>18 pages (including appendix), 5 figures</arxiv:comment>
+    <arxiv:primary_category term="cs.AI"/>
+    <author>
+      <name>Vimal Kumar Kumar</name>
+    </author>
+    <author>
+      <name>Meghana Kshirsagar</name>
+    </author>
+    <author>
+      <name>Conor Ryan</name>
+    </author>
+  </entry>
+</feed>

@@ -9,15 +9,17 @@ import structlog
 from app.core.config import get_settings
 from app.ingestion.normalizer import (
     normalize_doi,
+    normalize_orcid,
     strip_markup,
     year_from_date_parts,
 )
 from app.providers.base import (
     NormalizedAuthor,
     NormalizedPaper,
+    ProviderError,
     family_name_from,
 )
-from app.providers.http import MemoryCache, ProviderHTTP, limiter_for
+from app.providers.http import ProviderHTTP
 
 logger = structlog.get_logger(__name__)
 
@@ -25,32 +27,26 @@ logger = structlog.get_logger(__name__)
 class CrossrefAdapter:
     name = "crossref"
 
-    def __init__(self, cache: MemoryCache | None = None) -> None:
-        self.http = ProviderHTTP(
-            name=self.name,
-            limiter=limiter_for(self.name),
-            cache=cache or MemoryCache(),
-        )
+    def __init__(self, http: ProviderHTTP | None = None) -> None:
+        self.http = http or ProviderHTTP(name=self.name)
+
+    async def _message(self, url: str, params: dict[str, str], ttl_seconds: int) -> dict[str, Any]:
+        email = get_settings().crossref_email
+        if email:
+            params = {**params, "mailto": email}
+        body = await self.http.get_text(url, params, ttl_seconds=ttl_seconds)
+        try:
+            message = json.loads(body).get("message")
+        except (json.JSONDecodeError, AttributeError) as exc:
+            raise ProviderError(self.name, "response was not the expected JSON") from exc
+        return message if isinstance(message, dict) else {}
 
     async def search(self, query: str, limit: int = 20) -> list[NormalizedPaper]:
-        settings = get_settings()
-        url = "https://api.crossref.org/works"
-        params = {
-            "query": query,
-            "rows": str(min(limit, 50)),
-        }
-        if settings.crossref_email:
-            params["mailto"] = settings.crossref_email
-
-        try:
-            raw_text = await self.http.get_text(url, params=params)
-            data = json.loads(raw_text)
-        except Exception as exc:
-            logger.error("crossref_search_failed", query=query, error=str(exc))
-            return []
-
+        message = await self._message(
+            "https://api.crossref.org/works", {"query": query, "rows": str(min(limit, 100))}, 3600
+        )
         papers: list[NormalizedPaper] = []
-        for item in data.get("message", {}).get("items", []):
+        for item in message.get("items", []):
             try:
                 paper = self._parse_item(item)
                 if paper:
@@ -63,22 +59,16 @@ class CrossrefAdapter:
         normalized = normalize_doi(doi)
         if not normalized:
             return None
-        settings = get_settings()
-        url = f"https://api.crossref.org/works/{normalized}"
-        params: dict[str, str] = {}
-        if settings.crossref_email:
-            params["mailto"] = settings.crossref_email
         try:
-            raw_text = await self.http.get_text(url, params=params)
-            data = json.loads(raw_text)
-            item = data.get("message") or {}
-            paper = self._parse_item(item)
-            if paper and paper.doi and normalize_doi(paper.doi) == normalized:
-                return paper
-            return None
-        except Exception as exc:
-            logger.warning("crossref_doi_lookup_failed", doi=normalized, error=str(exc))
-            return None
+            item = await self._message(f"https://api.crossref.org/works/{normalized}", {}, 86400)
+        except ProviderError as exc:
+            if exc.status_code == 404:
+                return None
+            raise
+        paper = self._parse_item(item)
+        if paper and paper.doi and normalize_doi(paper.doi) == normalized:
+            return paper
+        return None
 
     def _parse_item(self, item: dict[str, Any]) -> NormalizedPaper | None:
         titles = item.get("title") or []
@@ -101,7 +91,7 @@ class CrossrefAdapter:
             given = auth.get("given", "")
             family = auth.get("family", "")
             name = f"{given} {family}".strip() or "Unknown"
-            orcid = auth.get("ORCID")
+            orcid = normalize_orcid(auth.get("ORCID"))
             authors.append(
                 NormalizedAuthor(
                     name=name,
@@ -111,6 +101,9 @@ class CrossrefAdapter:
                     position=pos,
                 )
             )
+
+        references = (normalize_doi(ref.get("DOI")) for ref in item.get("reference") or [])
+        reference_dois = [ref for ref in references if ref]
 
         venues = item.get("container-title") or []
         venue = venues[0] if venues else None
@@ -129,12 +122,12 @@ class CrossrefAdapter:
             access_license=None,
             authors=authors,
             topics=[],
-            reference_dois=[],
+            reference_dois=reference_dois,
             source_provider=self.name,
             provider_id=str(doi or item.get("DOI", "")),
             raw_metadata=item,
             fetched_at=datetime.now(UTC),
             has_abstract=abstract is not None,
-            has_references=False,
+            has_references=bool(reference_dois),
             has_full_text_url=False,
         )

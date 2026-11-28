@@ -11,42 +11,66 @@ from app.ingestion.normalizer import normalize_doi, strip_markup
 from app.providers.base import (
     NormalizedAuthor,
     NormalizedPaper,
+    ProviderError,
     family_name_from,
 )
-from app.providers.http import MemoryCache, ProviderHTTP, limiter_for
+from app.providers.http import ProviderHTTP
 
 logger = structlog.get_logger(__name__)
 
+API_URL = "https://export.arxiv.org/api/query"
 ATOM_NS = {"atom": "http://www.w3.org/2005/Atom", "arxiv": "http://arxiv.org/schemas/atom"}
+MAX_RESULTS = 100
+# arXiv asks clients not to repeat the same query more than once a day.
+CACHE_TTL_SECONDS = 86400
+_VERSION = re.compile(r"v\d+$")
+
+
+def strip_version(arxiv_id: str) -> str:
+    return _VERSION.sub("", arxiv_id)
+
+
+def build_search_query(query: str, *, phrase: bool) -> str:
+    words = re.sub(r"[^\w\s]", " ", query).split()
+    if not words:
+        raise ValueError("arXiv query has no searchable words")
+    if phrase:
+        return f'all:"{" ".join(words)}"'
+    return " AND ".join(f"all:{word}" for word in words)
 
 
 class ArXivAdapter:
     name = "arxiv"
 
-    def __init__(self, cache: MemoryCache | None = None) -> None:
-        self.http = ProviderHTTP(
-            name=self.name,
-            limiter=limiter_for(self.name),
-            cache=cache or MemoryCache(),
-        )
+    def __init__(self, http: ProviderHTTP | None = None) -> None:
+        self.http = http or ProviderHTTP(name=self.name)
 
-    async def search(self, query: str, limit: int = 20) -> list[NormalizedPaper]:
-        url = "https://export.arxiv.org/api/query"
-        clean_q = re.sub(r"[^\w\s]", " ", query).strip()
+    async def _feed(self, params: dict[str, str], ttl_seconds: int) -> ET.Element:
+        body = await self.http.get_text(API_URL, params, ttl_seconds=ttl_seconds)
+        try:
+            root: ET.Element = safe_fromstring(body)
+        except ET.ParseError as exc:
+            raise ProviderError(self.name, "response was not valid XML") from exc
+        return root
+
+    async def search(
+        self,
+        query: str,
+        limit: int = 20,
+        *,
+        start: int = 0,
+        newest_first: bool = False,
+        phrase: bool = False,
+        ttl_seconds: int = CACHE_TTL_SECONDS,
+    ) -> list[NormalizedPaper]:
         params = {
-            "search_query": f"all:{clean_q}",
-            "max_results": str(min(limit, 50)),
-            "sortBy": "relevance",
+            "search_query": build_search_query(query, phrase=phrase),
+            "start": str(start),
+            "max_results": str(max(1, min(limit, MAX_RESULTS))),
+            "sortBy": "submittedDate" if newest_first else "relevance",
             "sortOrder": "descending",
         }
-
-        try:
-            raw_xml = await self.http.get_text(url, params=params)
-            root = safe_fromstring(raw_xml)
-        except Exception as exc:
-            logger.error("arxiv_search_failed", query=query, error=str(exc))
-            return []
-
+        root = await self._feed(params, ttl_seconds)
         papers: list[NormalizedPaper] = []
         for entry in root.findall("atom:entry", ATOM_NS):
             try:
@@ -58,33 +82,20 @@ class ArXivAdapter:
         return papers
 
     async def get_by_id(self, arxiv_id: str) -> NormalizedPaper | None:
-        clean_id = arxiv_id.strip().lower()
-        if clean_id.startswith("arxiv:"):
-            clean_id = clean_id[len("arxiv:") :]
-        clean_id = clean_id.split("v")[0]
-        url = "https://export.arxiv.org/api/query"
-        params = {
-            "id_list": clean_id,
-            "max_results": "1",
-        }
-        try:
-            raw_xml = await self.http.get_text(url, params=params)
-            root = safe_fromstring(raw_xml)
-            entry = root.find("atom:entry", ATOM_NS)
-            if entry is None:
-                return None
-            return self._parse_entry(entry)
-        except Exception as exc:
-            logger.warning("arxiv_id_lookup_failed", arxiv_id=clean_id, error=str(exc))
-            return None
+        clean_id = arxiv_id.strip().lower().removeprefix("arxiv:")
+        params = {"id_list": strip_version(clean_id), "max_results": "1"}
+        root = await self._feed(params, CACHE_TTL_SECONDS)
+        entry = root.find("atom:entry", ATOM_NS)
+        return None if entry is None else self._parse_entry(entry)
 
     def _parse_entry(self, entry: ET.Element) -> NormalizedPaper | None:
         raw_id = entry.findtext("atom:id", default="", namespaces=ATOM_NS).strip()
-        if not raw_id:
+        # Error entries carry an /api/errors id instead of /abs/.
+        if "/abs/" not in raw_id:
             return None
 
-        # Arxiv identifier e.g. "http://arxiv.org/abs/2301.00001v1" -> "2301.00001"
-        arxiv_id = raw_id.split("/abs/")[-1].split("v")[0]
+        # "http://arxiv.org/abs/2301.00001v1" -> "2301.00001"
+        arxiv_id = strip_version(raw_id.split("/abs/")[-1])
 
         title = strip_markup(entry.findtext("atom:title", default="", namespaces=ATOM_NS))
         if not title:
@@ -103,7 +114,7 @@ class ArXivAdapter:
         doi = normalize_doi(entry.findtext("arxiv:doi", default="", namespaces=ATOM_NS))
 
         authors: list[NormalizedAuthor] = []
-        for pos, author_elem in enumerate(entry.findall("atom:author", ATOM_NS), start=1):
+        for author_elem in entry.findall("atom:author", ATOM_NS):
             name = author_elem.findtext("atom:name", default="", namespaces=ATOM_NS).strip()
             if name:
                 authors.append(
@@ -112,7 +123,7 @@ class ArXivAdapter:
                         family_name=family_name_from(name),
                         orcid=None,
                         institution=None,
-                        position=pos,
+                        position=len(authors) + 1,
                     )
                 )
 
@@ -121,8 +132,6 @@ class ArXivAdapter:
             term = cat.attrib.get("term")
             if term:
                 topics.append(term)
-
-        oa_url = f"https://arxiv.org/pdf/{arxiv_id}"
 
         return NormalizedPaper(
             doi=doi,
@@ -134,16 +143,16 @@ class ArXivAdapter:
             issue=None,
             pages=None,
             open_access=True,
-            oa_url=oa_url,
+            oa_url=f"https://arxiv.org/pdf/{arxiv_id}",
             access_license="arxiv-non-exclusive",
             authors=authors,
             topics=topics,
             reference_dois=[],
             source_provider=self.name,
             provider_id=arxiv_id,
-            raw_metadata={"raw_id": raw_id, "arxiv_id": arxiv_id},
+            raw_metadata={"raw_id": raw_id, "arxiv_id": arxiv_id, "published": published_str},
             fetched_at=datetime.now(UTC),
-            has_abstract=bool(abstract),
+            has_abstract=abstract is not None,
             has_references=False,
             has_full_text_url=True,
         )

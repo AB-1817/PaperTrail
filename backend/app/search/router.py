@@ -2,7 +2,6 @@ from __future__ import annotations
 
 from typing import Any
 
-import structlog
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -17,7 +16,6 @@ from app.search.reranker import lexical_rerank
 from app.search.types import PaperDoc
 
 router = APIRouter(prefix="/search", tags=["search"])
-logger = structlog.get_logger(__name__)
 
 
 class SearchRequest(BaseModel):
@@ -54,29 +52,32 @@ async def search_papers_post(
         doi=parsed_query.fields.get("doi"),
     )
 
-    # Always live-fetch from OpenAlex + arXiv for the actual query.
-    # Results are persisted to DB so repeat searches are fast.
-    paper_docs: list[PaperDoc] = []
-    live_sourced = False
-    try:
-        live_rows = await live_search_and_store(db, body.q, limit=body.per_page)
-        live_sourced = True
-        for row in live_rows:
-            paper_docs.append(
-                PaperDoc(
-                    id=row["id"],
-                    title=row["title"],
-                    abstract=row.get("abstract") or "",
-                    year=row.get("year"),
-                    venue=row.get("venue"),
-                    open_access=row.get("open_access", False),
-                    doi=row.get("doi"),
-                    authors=[a["name"] for a in row.get("authors", [])],
-                    topics=row.get("topics", []),
-                )
-            )
-    except Exception as exc:
-        logger.error("live_search_failed", query=body.q, error=str(exc))
+    # Fetch from OpenAlex and arXiv for this query; results are stored first, so every
+    # returned id exists in the database.
+    live = await live_search_and_store(db, body.q, limit=body.per_page)
+    if not live.rows and (live.provider_errors or live.persist_failures):
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail=(
+                "Search is unavailable: "
+                f"{len(live.provider_errors)} provider(s) failed and "
+                f"{live.persist_failures} result(s) could not be stored"
+            ),
+        )
+    paper_docs = [
+        PaperDoc(
+            id=row["id"],
+            title=row["title"],
+            abstract=row.get("abstract") or "",
+            year=row.get("year"),
+            venue=row.get("venue"),
+            open_access=row.get("open_access", False),
+            doi=row.get("doi"),
+            authors=[a["name"] for a in row.get("authors", [])],
+            topics=row.get("topics", []),
+        )
+        for row in live.rows
+    ]
 
     ranked = rank_papers(
         strategy=body.strategy,
@@ -117,7 +118,10 @@ async def search_papers_post(
             "total": total,
             "strategy": body.strategy,
             "query": body.q,
-            "live_sourced": live_sourced,
+            "live_sourced": True,
+            "degraded": bool(live.provider_errors or live.persist_failures),
+            "failed_providers": sorted(live.provider_errors),
+            "persist_failures": live.persist_failures,
         },
         "error": None,
     }

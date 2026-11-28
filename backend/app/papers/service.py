@@ -5,11 +5,15 @@ from typing import Any
 
 import structlog
 from fastapi import HTTPException, status
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.ingestion.live_fetch import fetch_and_store_by_id, looks_like_arxiv_id
 from app.ingestion.normalizer import normalize_doi
 from app.papers import repository
 from app.papers.schemas import AuthorResponse, PaperListResponse, PaperResponse
+from app.providers.arxiv import strip_version
+from app.providers.base import ProviderError
 
 logger = structlog.get_logger(__name__)
 
@@ -35,118 +39,64 @@ def _build_response(data: dict[str, Any]) -> PaperResponse:
     )
 
 
-async def _resolve_live_paper(paper_id: str) -> PaperResponse | None:
-    """Fetch live metadata from OpenAlex or arXiv."""
-    from app.ingestion.live_fetch import _looks_like_arxiv_id, _looks_like_doi
-    from app.providers.arxiv import ArXivAdapter
-    from app.providers.openalex import OpenAlexAdapter
+async def _lookup(db: AsyncSession, identifier: str) -> dict[str, Any] | None:
+    """A stored paper by UUID, DOI or arXiv id."""
+    try:
+        return await repository.get_paper_by_id(db, uuid.UUID(identifier))
+    except ValueError:
+        pass
+    value = identifier.strip()
+    if looks_like_arxiv_id(value):
+        arxiv_id = strip_version(value.lower().removeprefix("arxiv:"))
+        return await repository.get_paper_by_source(db, "arxiv", arxiv_id)
+    doi = normalize_doi(value)
+    return await repository.get_paper_by_doi(db, doi) if doi else None
 
-    value = paper_id.strip()
-    if value.lower().startswith("doi:"):
-        value = value[4:].strip()
 
-    normalized_paper = None
-    if _looks_like_arxiv_id(value):
-        clean_aid = value[6:] if value.lower().startswith("arxiv:") else value
-        normalized_paper = await ArXivAdapter().get_by_id(clean_aid)
-
-    if normalized_paper is None and _looks_like_doi(value):
-        normalized_paper = await OpenAlexAdapter().get_by_doi(value)
-
-    if normalized_paper is None:
-        results = await OpenAlexAdapter().search(value, limit=1)
-        if _looks_like_doi(value):
-            requested = normalize_doi(value)
-            normalized_paper = next(
-                (
-                    result
-                    for result in results
-                    if result.doi and normalize_doi(result.doi) == requested
-                ),
-                None,
-            )
-        elif results:
-            normalized_paper = results[0]
-
-    if normalized_paper is None:
-        return None
-
-    authors = [
-        AuthorResponse(name=a.name, family_name=a.family_name, orcid=a.orcid, position=a.position)
-        for a in normalized_paper.authors
-    ]
-    doc_id = (
-        normalize_doi(normalized_paper.doi) or normalized_paper.provider_id or str(uuid.uuid4())
-    )
-    return PaperResponse(
-        id=doc_id,
-        doi=normalize_doi(normalized_paper.doi),
-        title=normalized_paper.title,
-        abstract=normalized_paper.abstract,
-        year=normalized_paper.year,
-        venue=normalized_paper.venue,
-        volume=normalized_paper.volume,
-        issue=normalized_paper.issue,
-        open_access=normalized_paper.open_access,
-        oa_url=normalized_paper.oa_url,
-        has_abstract=normalized_paper.has_abstract,
-        has_references=normalized_paper.has_references,
-        authors=authors,
-        topics=normalized_paper.topics[:5],
-        source_providers=[normalized_paper.source_provider],
-    )
+def _is_uuid(value: str) -> bool:
+    try:
+        uuid.UUID(value)
+    except ValueError:
+        return False
+    return True
 
 
 async def get_paper(db: AsyncSession, paper_id: str) -> PaperResponse:
     """
-    Look up a paper by UUID, then DOI from the local DB.
-    If still not found, live-fetch from OpenAlex/arXiv, persist, and return.
-    Returns 404 only if no provider can find it either.
+    Return a stored paper by UUID, DOI or arXiv id.
+
+    An unknown DOI or arXiv id is fetched from its provider and stored first, so the
+    response always carries a real database id.
     """
-    data = None
-
-    # 1. Try UUID in local DB
     try:
-        pid = uuid.UUID(paper_id)
-        data = await repository.get_paper_by_id(db, pid)
-    except ValueError:
-        logger.debug("paper_id_is_not_uuid", paper_id=paper_id)
-    except Exception as exc:
-        logger.warning("paper_lookup_by_id_failed", paper_id=paper_id, error=str(exc))
+        data = await _lookup(db, paper_id)
+        if data is None and not _is_uuid(paper_id):
+            stored_id = await fetch_and_store_by_id(db, paper_id)
+            if stored_id is not None:
+                data = await repository.get_paper_by_id(db, uuid.UUID(stored_id))
+    except ProviderError as exc:
+        logger.warning("paper_provider_lookup_failed", paper_id=paper_id, error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail="The paper provider could not be reached",
+        ) from exc
+    except (SQLAlchemyError, OSError) as exc:
+        logger.error("paper_database_unavailable", paper_id=paper_id, error=str(exc))
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="The paper library is unavailable",
+        ) from exc
 
-    # 2. Try DOI in local DB
-    if not data:
-        try:
-            data = await repository.get_paper_by_doi(db, paper_id)
-        except Exception as exc:
-            logger.warning("paper_lookup_by_doi_failed", paper_id=paper_id, error=str(exc))
-
-    if data:
-        return _build_response(data)
-
-    # 3. Live-fetch from OpenAlex / arXiv
-    live_paper = await _resolve_live_paper(paper_id)
-    if live_paper:
-        # Try persisting to DB in background if DB is available
-        try:
-            from app.ingestion.live_fetch import fetch_and_store_by_id
-
-            await fetch_and_store_by_id(db, paper_id)
-        except Exception as exc:
-            logger.warning("paper_live_persist_failed", paper_id=paper_id, error=str(exc))
-        return live_paper
-
-    raise HTTPException(
-        status_code=status.HTTP_404_NOT_FOUND,
-        detail=f"Paper '{paper_id}' not found in local library or external providers",
-    )
+    if data is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Paper '{paper_id}' not found in local library or external providers",
+        )
+    return _build_response(data)
 
 
 async def list_papers(db: AsyncSession, page: int, per_page: int) -> PaperListResponse:
-    try:
-        items, total = await repository.list_papers(db, page, per_page)
-    except Exception:
-        items, total = [], 0
+    items, total = await repository.list_papers(db, page, per_page)
 
     results: list[PaperResponse] = []
     for item in items:

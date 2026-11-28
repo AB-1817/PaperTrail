@@ -52,6 +52,20 @@ async def get_paper_by_id(db: AsyncSession, paper_id: uuid.UUID) -> dict[str, An
     return res
 
 
+async def get_paper_by_source(
+    db: AsyncSession, provider: str, provider_id: str
+) -> dict[str, Any] | None:
+    row = await db.execute(
+        text(
+            "SELECT paper_id FROM paper_sources "
+            "WHERE provider = :provider AND provider_id = :provider_id"
+        ),
+        {"provider": provider, "provider_id": provider_id},
+    )
+    paper_id = row.scalar()
+    return None if paper_id is None else await get_paper_by_id(db, uuid.UUID(str(paper_id)))
+
+
 async def list_papers(
     db: AsyncSession, page: int = 1, per_page: int = 20
 ) -> tuple[list[dict[str, Any]], int]:

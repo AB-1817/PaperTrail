@@ -25,6 +25,17 @@ def normalize_doi(value: str | None) -> str | None:
     return cleaned or None
 
 
+_ORCID = re.compile(r"(\d{4}-\d{4}-\d{4}-\d{3}[\dX])", re.IGNORECASE)
+
+
+def normalize_orcid(value: str | None) -> str | None:
+    """Bare ORCID iD, whether the provider sent the id or an orcid.org URL."""
+    if not value:
+        return None
+    match = _ORCID.search(value)
+    return match.group(1).upper() if match else None
+
+
 def normalize_title(title: str) -> str:
     lowered = title.lower()
     without_punct = re.sub(r"[^a-z0-9\s]", " ", lowered)

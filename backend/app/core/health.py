@@ -6,6 +6,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
+from app.providers.throttle import get_throttle_store
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/health", tags=["health"])
@@ -45,6 +46,10 @@ async def readiness(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
             checks["qdrant"] = "ok" if resp.status_code == 200 else f"http_{resp.status_code}"
     except Exception as exc:
         checks["qdrant"] = f"error: {exc}"
+
+    # Provider rate limits and response cache; without Redis they are per process.
+    shared = await get_throttle_store().ping()
+    checks["provider_throttle"] = "ok" if shared else "degraded: in-process only"
 
     all_ok = all(v == "ok" for v in checks.values())
     return {"status": "ok" if all_ok else "degraded", "checks": checks}

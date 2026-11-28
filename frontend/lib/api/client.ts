@@ -12,6 +12,9 @@ export interface ResponseMeta {
   strategy?: string;
   query?: string;
   live_sourced?: boolean;
+  degraded?: boolean;
+  failed_providers?: string[];
+  persist_failures?: number;
 }
 
 export interface ApiResponse<T> {
