@@ -1,5 +1,29 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 7 (evaluation) — 28 November 2026
+
+### Changed
+- Experiments run the real index and record latency p50/p95/p99, nDCG, precision and recall at
+  5/10/20, MRR, MAP, the models, BM25 parameters, index version and query count. A fixed query
+  order makes a query limit repeatable; a repeated run replaces its results.
+- `python -m app.evaluation.benchmark` loads the public BEIR SciFact test set (checksum
+  pinned), runs the four strategies and compares Qdrant BM25 with `rank_bm25`. It refuses a
+  database that holds other papers.
+- Answer quality is reported as automated rates and, separately, human judgments
+  (`rag_human_judgments`, new routes under `/evaluation/rag`).
+
+### Deviation from the specification
+- No 20-query benchmark annotated for this project exists. The public SciFact set is used
+  instead and labelled as such; it measures this stack on biomedical claims, not on a user's
+  library.
+
+### Recorded run
+```
+ruff check, ruff format --check, mypy app : clean
+pytest -q                                 : 329 passed
+```
+Benchmark numbers are in [docs/RESULTS_REGISTER.md](docs/RESULTS_REGISTER.md).
+
 ## Audit remediation, Phase 6 (reviews, matrix, graph, recommendations) — 28 November 2026
 
 ### Changed

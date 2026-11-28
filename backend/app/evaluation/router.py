@@ -3,14 +3,14 @@ from __future__ import annotations
 import uuid
 from typing import Any
 
-from fastapi import APIRouter, BackgroundTasks, Depends, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
 from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import UserContext, get_current_user
 from app.core.db import get_db
-from app.evaluation import benchmark_manager, experiment_runner
+from app.evaluation import benchmark_manager, experiment_runner, rag_metrics
 
 router = APIRouter(prefix="/evaluation", tags=["evaluation"])
 
@@ -138,3 +138,36 @@ async def get_experiment_results(
     )
     items = [dict(r) for r in rows.mappings()]
     return {"data": items, "meta": {"total": len(items)}, "error": None}
+
+
+class RagJudgmentRequest(BaseModel):
+    trace_id: uuid.UUID
+    claim_index: int = Field(..., ge=0)
+    supported: bool
+    annotator: str = Field(..., min_length=1, max_length=200)
+
+
+@router.get("/rag/summary")
+async def get_rag_summary(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
+    return {
+        "data": {
+            "automated": await rag_metrics.automated_summary(db),
+            "human": await rag_metrics.human_summary(db),
+        },
+        "meta": None,
+        "error": None,
+    }
+
+
+@router.post("/rag/judgments", status_code=status.HTTP_201_CREATED)
+async def add_rag_judgment(
+    body: RagJudgmentRequest,
+    current_user: UserContext = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> dict[str, Any]:
+    stored = await rag_metrics.add_human_judgment(
+        db, str(body.trace_id), body.claim_index, body.supported, body.annotator
+    )
+    if not stored:
+        raise HTTPException(status_code=404, detail="That answer has no such claim")
+    return {"data": {"status": "created"}, "meta": None, "error": None}

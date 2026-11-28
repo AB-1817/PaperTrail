@@ -5,6 +5,9 @@ pytest-cov==6.0.0
 respx==0.23.1
 testcontainers==4.8.2
 
+# Reference BM25 for the benchmark comparison
+rank-bm25==0.2.2
+
 # Linting / formatting
 ruff==0.8.2
 mypy==1.13.0

@@ -80,6 +80,15 @@ def mean_average_precision(queries: list[tuple[list[str], set[str]]]) -> float:
     return sum(average_precision(ranked, rel) for ranked, rel in queries) / len(queries)
 
 
+def percentile(values: list[float], percent: float) -> float:
+    """Nearest-rank percentile: a value that was actually observed."""
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    rank = max(math.ceil(percent / 100 * len(ordered)), 1)
+    return ordered[rank - 1]
+
+
 def compute_all_metrics(
     ranked_ids: list[str],
     graded_relevance: dict[str, int],

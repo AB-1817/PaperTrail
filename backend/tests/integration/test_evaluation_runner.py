@@ -50,4 +50,5 @@ async def test_an_experiment_runs_on_the_index_and_records_its_configuration(
     }
     values = await db.execute(text("SELECT metric, value FROM evaluation_results"))
     metrics = {r.metric: float(r.value) for r in values}
-    assert metrics and max(metrics.values()) == 1.0
+    assert metrics["mrr"] == 1.0 and metrics["map"] == 1.0
+    assert metrics["latency_ms_p50"] > 0
