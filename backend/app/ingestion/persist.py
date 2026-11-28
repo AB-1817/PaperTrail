@@ -77,44 +77,45 @@ def identity_keys(paper: NormalizedPaper) -> list[str]:
 
 
 async def _find_existing(db: AsyncSession, paper: NormalizedPaper) -> tuple[str, str] | None:
-    doi = normalize_doi(paper.doi)
-    if doi:
-        found = await db.execute(text("SELECT id FROM papers WHERE doi = :doi"), {"doi": doi})
-        if (paper_id := found.scalar()) is not None:
-            return str(paper_id), "doi"
-
-    title, family = normalize_title(paper.title), first_author_family(paper)
-    year = _clean_year(paper.year)
-    if title and family and year is not None:
-        found = await db.execute(
-            text(
-                """
-                SELECT p.id
-                FROM papers p
-                JOIN paper_authors pa ON pa.paper_id = p.id AND pa.position = 1
-                JOIN authors a ON a.id = pa.author_id
-                WHERE public.normalize_title(p.title) = :title
-                  AND p.year = :year
-                  AND lower(a.family_name) = :family
-                ORDER BY p.created_at
-                LIMIT 1
-                """
-            ),
-            {"title": title, "year": year, "family": family},
-        )
-        if (paper_id := found.scalar()) is not None:
-            return str(paper_id), "title_author_year"
-
+    """The best match in one query. A missing key is NULL and so matches nothing."""
     found = await db.execute(
         text(
-            "SELECT paper_id FROM paper_sources "
-            "WHERE provider = :provider AND provider_id = :provider_id"
+            """
+            SELECT id, strategy FROM (
+                SELECT id, 'doi' AS strategy, 1 AS priority
+                FROM papers WHERE doi = CAST(:doi AS text)
+                UNION ALL
+                (
+                    SELECT p.id, 'title_author_year', 2
+                    FROM papers p
+                    JOIN paper_authors pa ON pa.paper_id = p.id AND pa.position = 1
+                    JOIN authors a ON a.id = pa.author_id
+                    WHERE public.normalize_title(p.title) = CAST(:title AS text)
+                      AND p.year = CAST(:year AS int)
+                      AND lower(a.family_name) = CAST(:family AS text)
+                    ORDER BY p.created_at
+                    LIMIT 1
+                )
+                UNION ALL
+                SELECT paper_id, 'provider_id', 3
+                FROM paper_sources
+                WHERE provider = :provider AND provider_id = :provider_id
+            ) AS matches
+            ORDER BY priority
+            LIMIT 1
+            """
         ),
-        {"provider": paper.source_provider, "provider_id": paper.provider_id},
+        {
+            "doi": normalize_doi(paper.doi),
+            "title": normalize_title(paper.title) or None,
+            "year": _clean_year(paper.year),
+            "family": first_author_family(paper),
+            "provider": paper.source_provider,
+            "provider_id": paper.provider_id,
+        },
     )
-    if (paper_id := found.scalar()) is not None:
-        return str(paper_id), "provider_id"
-    return None
+    row = found.first()
+    return None if row is None else (str(row.id), str(row.strategy))
 
 
 def _paper_values(paper: NormalizedPaper) -> dict[str, object]:
@@ -214,43 +215,62 @@ async def _upsert_source(db: AsyncSession, paper_id: str, paper: NormalizedPaper
 
 
 async def _add_authors(db: AsyncSession, paper_id: str, paper: NormalizedPaper) -> None:
-    """Authors are matched by ORCID only; without one each paper gets its own record."""
-    has_authors = await db.execute(
-        text("SELECT EXISTS (SELECT 1 FROM paper_authors WHERE paper_id = :id)"), {"id": paper_id}
-    )
-    if has_authors.scalar():
-        return
+    """Authors are matched by ORCID only; without one each paper gets its own record.
+
+    One statement for the whole author list: some papers have hundreds of authors.
+    """
     ordered = sorted(paper.authors, key=lambda author: author.position)
     named = [author for author in ordered if _clean(author.name)]
+    rows: list[dict[str, object]] = []
+    seen_orcids: set[str] = set()
     for position, author in enumerate(named, start=1):
-        # The no-op update makes RETURNING yield the existing id for a known ORCID.
-        row = await db.execute(
-            text(
-                """
-                INSERT INTO authors (id, name, family_name, orcid)
-                VALUES (:id, :name, :family_name, :orcid)
-                ON CONFLICT (orcid) WHERE orcid IS NOT NULL
-                    DO UPDATE SET orcid = EXCLUDED.orcid
-                RETURNING id
-                """
-            ),
+        orcid = _clean(author.orcid)
+        if orcid:
+            # One upsert cannot touch the same row twice.
+            if orcid in seen_orcids:
+                continue
+            seen_orcids.add(orcid)
+        rows.append(
             {
                 "id": str(uuid.uuid4()),
                 "name": _clean(author.name),
                 "family_name": _clean(author.family_name),
-                "orcid": _clean(author.orcid),
-            },
+                "orcid": orcid,
+                "position": position,
+            }
         )
-        await db.execute(
-            text(
-                """
-                INSERT INTO paper_authors (paper_id, author_id, position)
-                VALUES (:paper_id, :author_id, :position)
-                ON CONFLICT DO NOTHING
-                """
-            ),
-            {"paper_id": paper_id, "author_id": str(row.scalar_one()), "position": position},
-        )
+    if not rows:
+        return
+    # The no-op update makes RETURNING yield the existing id for a known ORCID.
+    await db.execute(
+        text(
+            """
+            WITH input AS (
+                SELECT * FROM jsonb_to_recordset(CAST(:authors AS jsonb))
+                    AS x(id uuid, name text, family_name text, orcid text, position int)
+            ), stored AS (
+                INSERT INTO authors (id, name, family_name, orcid)
+                SELECT id, name, family_name, orcid FROM input
+                ON CONFLICT (orcid) WHERE orcid IS NOT NULL
+                    DO UPDATE SET orcid = EXCLUDED.orcid
+                RETURNING id, orcid
+            )
+            INSERT INTO paper_authors (paper_id, author_id, position)
+            SELECT CAST(:paper_id AS uuid), stored.id, input.position
+            FROM input
+            JOIN stored ON stored.id = input.id OR stored.orcid = input.orcid
+            ON CONFLICT DO NOTHING
+            """
+        ),
+        {"paper_id": paper_id, "authors": json.dumps(rows)},
+    )
+
+
+async def _has_authors(db: AsyncSession, paper_id: str) -> bool:
+    found = await db.execute(
+        text("SELECT EXISTS (SELECT 1 FROM paper_authors WHERE paper_id = :id)"), {"id": paper_id}
+    )
+    return bool(found.scalar())
 
 
 async def _add_topics(db: AsyncSession, paper_id: str, paper: NormalizedPaper) -> None:
@@ -306,10 +326,14 @@ async def persist_paper(db: AsyncSession, paper: NormalizedPaper) -> PersistResu
         raise ValueError("a paper needs a title and a provider id")
 
     # Serializes concurrent writers of the same paper until this transaction ends.
-    for key in identity_keys(paper):
-        await db.execute(
-            text("SELECT pg_advisory_xact_lock(hashtextextended(:key, 0))"), {"key": key}
-        )
+    # The keys are sorted, and are locked in that order.
+    await db.execute(
+        text(
+            "SELECT pg_advisory_xact_lock(hashtextextended(key, 0)) "
+            "FROM unnest(CAST(:keys AS text[])) AS key"
+        ),
+        {"keys": identity_keys(paper)},
+    )
 
     values = _paper_values(paper)
     match = await _find_existing(db, paper)
@@ -331,7 +355,8 @@ async def persist_paper(db: AsyncSession, paper: NormalizedPaper) -> PersistResu
             )
 
     await _upsert_source(db, paper_id, paper)
-    await _add_authors(db, paper_id, paper)
+    if result.created or not await _has_authors(db, paper_id):
+        await _add_authors(db, paper_id, paper)
     await _add_topics(db, paper_id, paper)
     await _add_references(db, paper_id, paper)
     if needs_indexing:

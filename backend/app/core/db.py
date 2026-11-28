@@ -18,7 +18,6 @@ engine = create_async_engine(
     pool_timeout=30,
     pool_recycle=1800,
     pool_pre_ping=True,
-    echo=settings.environment == "development",
 )
 
 AsyncSessionLocal = async_sessionmaker(

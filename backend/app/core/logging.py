@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import logging
 import sys
 import uuid
@@ -17,6 +18,11 @@ def add_request_id(logger: WrappedLogger, method_name: str, event_dict: EventDic
 
 
 def configure_logging() -> None:
+    # A Windows console or redirected file may use a legacy code page that cannot
+    # encode author names and titles. Done first: the console renderer wraps stdout.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+
     settings = get_settings()
     log_level = getattr(logging, settings.log_level.upper(), logging.INFO)
 

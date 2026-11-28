@@ -103,7 +103,9 @@ class Harvester:
             if not acquired.scalar():
                 return None
             try:
-                async with self.sessions() as db:
+                # One connection for the whole cycle: returning it to the pool after
+                # every paper would cost extra round trips to a remote database.
+                async with self.engine.connect() as work, self.sessions(bind=work) as db:
                     return await self._cycle(db)
             finally:
                 await lock.execute(

@@ -1,5 +1,47 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Online migrations applied and first harvest — 28 November 2026
+
+Migrations `20261128000001`-`3` were applied to the online database in one transaction, after
+comparing the schema before and after inside that transaction.
+```
+history versions added            : 20261128090144, 20261128090145, 20261128090146
+schema items removed              : 1 (paper_references_has_target, replaced by a wider check)
+schema items added                : 21
+policies on shared/system tables  : 0
+storage buckets                   : 3, all private
+```
+
+The first harvest into the online database (`python -m app.outbox.run_worker`, with
+`CROSSREF_EMAIL` and `UNPAYWALL_EMAIL` blanked for the run) showed two faults that a local
+database had hidden:
+
+- A round trip to the database takes 387 ms (median) and each author cost two statements:
+  15 papers in about 4 minutes. Authors and locks are now written in one statement each,
+  matching uses one query, and a harvest cycle keeps one connection.
+- SQL echo was on in development. It printed every query and its data, and non-ASCII names
+  raised `UnicodeEncodeError` on Windows. Echo is removed and log output is UTF-8.
+
+Gates after the fix (working copy; no frontend file changed since the clean-clone run of
+`e38fdec`):
+```
+ruff check .           : All checks passed!
+ruff format --check .  : 139 files already formatted
+mypy app               : Success: no issues found in 108 source files
+pytest -q              : 106 passed
+new tests on old code  : 3 failed, 1 passed
+```
+
+The worker was then stopped and restarted. Read-only counts about 6 minutes after the restart:
+```
+papers 85 | paper_sources 85 | paper_references 2497 | authors 426
+papers without a source 0 | duplicate DOIs 0 | duplicate title+year groups 0
+index queue: 73 done, 14 pending | worker log: 0 tracebacks, 0 warnings
+```
+Not yet seen: the bootstrap reaching 2,000 papers, and citation links in this database (0 so
+far; they are resolved when the first harvest cycle ends). The index uses the `hash` embedding
+setting until Phase 3.
+
 ## Online database reconciliation — 28 November 2026
 
 A read-only inspection of the online database (PostgreSQL 17.12) found two applied migrations
@@ -25,7 +67,8 @@ policies or RLS changed on existing tables : 0
 repository-from-empty vs online-after-change differences : 0
 pytest tests -q                     : 102 passed
 ```
-Not applied yet. `supabase/config.toml` still declares PostgreSQL 15 for local development.
+Applied later the same day (see above). `supabase/config.toml` still declares PostgreSQL 15 for
+local development.
 
 ## Audit remediation, Phase 2 (ingestion) — 28 November 2026
 
