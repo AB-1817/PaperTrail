@@ -32,6 +32,12 @@ export function SiteHeader() {
     }
   }, []);
 
+  async function signOut() {
+    await createClient().auth.signOut();
+    // A full navigation drops every page's signed-in state.
+    window.location.assign("/");
+  }
+
   return (
     <header className="sticky top-0 z-50 w-full backdrop-blur border-b" style={{ backgroundColor: "color-mix(in srgb, var(--color-canvas) 90%, transparent)", borderColor: "var(--color-hairline)" }}>
       <div className="max-w-6xl mx-auto flex h-14 items-center justify-between px-6">
@@ -49,6 +55,9 @@ export function SiteHeader() {
           <nav className="hidden md:flex items-center gap-6 text-sm text-stone">
             <Link href="/search" className="hover:text-ink transition-colors">
               Search
+            </Link>
+            <Link href="/rag" className="hover:text-ink transition-colors">
+              Ask
             </Link>
             <Link href="/graph" className="hover:text-ink transition-colors">
               Citation Graph
@@ -69,13 +78,19 @@ export function SiteHeader() {
         <div className="flex items-center gap-3">
           <ThemeToggle />
           {user ? (
-            <Link
-              href="/workspace"
-              className="btn-secondary text-xs px-4 py-1.5"
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
-              Workspace
-            </Link>
+            <div className="flex items-center gap-2">
+              <Link href="/workspace" className="btn-secondary text-xs px-4 py-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-green-400" />
+                Workspace
+              </Link>
+              <button
+                type="button"
+                onClick={signOut}
+                className="text-xs font-medium text-stone hover:text-ink px-3 py-1.5"
+              >
+                Sign out
+              </button>
+            </div>
           ) : (
             <div className="flex items-center gap-2">
               <Link

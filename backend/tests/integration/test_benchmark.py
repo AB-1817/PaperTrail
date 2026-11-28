@@ -107,13 +107,26 @@ async def test_the_run_scores_every_strategy_and_records_how(
     assert report["bm25_comparison"]["qdrant_mrr"] == 1.0
     assert "| bm25_only | 2 |" in benchmark.to_markdown(report)
 
-    # Running an experiment again replaces its results instead of adding rows.
-    before = await count(db, "evaluation_results")
+    # Running an experiment again replaces its results and reproduces the scores.
     experiment = (
         await db.execute(text("SELECT id FROM retrieval_experiments LIMIT 1"))
     ).scalar_one()
+    before, scores = await count(db, "evaluation_results"), await scores_of(db, experiment)
     await experiment_runner.run_experiment(str(experiment), db, index, provider)
     assert await count(db, "evaluation_results") == before
+    assert scores and await scores_of(db, experiment) == scores
+
+
+async def scores_of(db: AsyncSession, experiment: uuid.UUID) -> dict[str, float]:
+    """Every stored metric except latency, which differs from run to run."""
+    rows = await db.execute(
+        text(
+            "SELECT metric, value FROM evaluation_results "
+            "WHERE experiment_id = :id AND metric NOT LIKE 'latency%'"
+        ),
+        {"id": str(experiment)},
+    )
+    return {row.metric: float(row.value) for row in rows}
 
 
 def test_percentiles_are_observed_values() -> None:

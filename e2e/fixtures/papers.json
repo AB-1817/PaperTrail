@@ -1,0 +1,2052 @@
+{
+ "description": "TEST FIXTURE for browser tests: public paper metadata from OpenAlex and arXiv, snapshot of 2026-11-28. Not production data.",
+ "papers": [
+  {
+   "doi": "10.48550/arxiv.2006.11239",
+   "title": "Denoising Diffusion Probabilistic Models",
+   "abstract": "We present high quality image synthesis results using diffusion probabilistic models, a class of latent variable models inspired by considerations from nonequilibrium thermodynamics. Our best results are obtained by training on a weighted variational bound designed according to a novel connection between diffusion probabilistic models and denoising score matching with Langevin dynamics, and our models naturally admit a progressive lossy decompression scheme that can be interpreted as a generalization of autoregressive decoding. On the unconditional CIFAR10 dataset, we obtain an Inception score of 9.46 and a state-of-the-art FID score of 3.17. On 256x256 LSUN, we obtain sample quality similar to ProgressiveGAN.",
+   "year": 2020,
+   "venue": "neural information processing systems",
+   "volume": "33",
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2020/hash/4c5bcfec8584af0d967f1ab10179ca4b-Abstract.html",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W7237370443",
+   "authors": [
+    {
+     "name": "Jonathan Ho",
+     "family_name": "Ho",
+     "orcid": "0000-0003-4010-5256",
+     "position": 1
+    },
+    {
+     "name": "Ajay Jain",
+     "family_name": "Jain",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Pieter Abbeel",
+     "family_name": "Abbeel",
+     "orcid": "0009-0007-0628-9932",
+     "position": 3
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Epigenetics and DNA Methylation",
+    "Gene expression and cancer classification",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Genomics and Chromatin Dynamics",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1583912456",
+    "https://openalex.org/W1906598733",
+    "https://openalex.org/W1909320841",
+    "https://openalex.org/W2159528849",
+    "https://openalex.org/W221348902",
+    "https://openalex.org/W2959300817",
+    "https://openalex.org/W2962736171",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1910.10683",
+   "title": "Exploring the Limits of Transfer Learning with a Unified Text-to-Text Transformer",
+   "abstract": "Transfer learning, where a model is first pre-trained on a data-rich task before being fine-tuned on a downstream task, has emerged as a powerful technique in natural language processing (NLP). The effectiveness of transfer learning has given rise to a diversity of approaches, methodology, and practice. In this paper, we explore the landscape of transfer learning techniques for NLP by introducing a unified framework that converts all text-based language problems into a text-to-text format. Our systematic study compares pre-training objectives, architectures, unlabeled data sets, transfer approaches, and other factors on dozens of language understanding tasks. By combining the insights from our exploration with scale and our new ``Colossal Clean Crawled Corpus'', we achieve state-of-the-art results on many benchmarks covering summarization, question answering, text classification, and more. To facilitate future work on transfer learning for NLP, we release our data set, pre-trained models, and code.",
+   "year": 2019,
+   "venue": "arXiv",
+   "volume": "21",
+   "issue": "140",
+   "pages": "1-67",
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/1910.10683",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2981852735",
+   "authors": [
+    {
+     "name": "Colin Raffel",
+     "family_name": "Raffel",
+     "orcid": "0000-0002-5009-8048",
+     "position": 1
+    },
+    {
+     "name": "Noam Shazeer",
+     "family_name": "Shazeer",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Roberts, Adam",
+     "family_name": "Adam",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Katherine Lee",
+     "family_name": "Lee",
+     "orcid": "0000-0002-9537-6195",
+     "position": 4
+    },
+    {
+     "name": "Sharan Narang",
+     "family_name": "Narang",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Michael S Matena",
+     "family_name": "Matena",
+     "orcid": null,
+     "position": 6
+    },
+    {
+     "name": "Yanqi Zhou",
+     "family_name": "Zhou",
+     "orcid": "0000-0003-2051-7616",
+     "position": 7
+    },
+    {
+     "name": "Wei Li",
+     "family_name": "Li",
+     "orcid": "0000-0002-2250-2031",
+     "position": 8
+    },
+    {
+     "name": "Peter J. Liu",
+     "family_name": "Liu",
+     "orcid": null,
+     "position": 9
+    }
+   ],
+   "topics": [
+    "Domain Adaptation and Few-Shot Learning",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W131533222",
+    "https://openalex.org/W1544827683",
+    "https://openalex.org/W1566289585",
+    "https://openalex.org/W1598866093",
+    "https://openalex.org/W1810943226",
+    "https://openalex.org/W2108598243",
+    "https://openalex.org/W2194775991",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2896457183",
+    "https://openalex.org/W2965373594"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2005.11401",
+   "title": "Retrieval-Augmented Generation for Knowledge-Intensive NLP Tasks",
+   "abstract": "Large pre-trained language models have been shown to store factual knowledge in their parameters, and achieve state-of-the-art results when fine-tuned on downstream NLP tasks. However, their ability to access and precisely manipulate knowledge is still limited, and hence on knowledge-intensive tasks, their performance lags behind task-specific architectures. Additionally, providing provenance for their decisions and updating their world knowledge remain open research problems. Pre-trained models with a differentiable access mechanism to explicit non-parametric memory can overcome this issue, but have so far been only investigated for extractive downstream tasks. We explore a general-purpose fine-tuning recipe for retrieval-augmented generation (RAG) -- models which combine pre-trained parametric and non-parametric memory for language generation. We introduce RAG models where the parametric memory is a pre-trained seq2seq model and the non-parametric memory is a dense vector index of Wikipedia, accessed with a pre-trained neural retriever. We compare two RAG formulations, one which conditions on the same retrieved passages across the whole generated sequence, the other can use different passages per token. We fine-tune and evaluate our models on a wide range of knowledge-intensive NLP tasks and set the state-of-the-art on three open domain QA tasks, outperforming parametric seq2seq models and task-specific retrieve-and-extract architectures. For language generation tasks, we find that RAG models generate more specific, diverse and factual language than a state-of-the-art parametric-only seq2seq baseline.",
+   "year": 2020,
+   "venue": "neural information processing systems",
+   "volume": "33",
+   "issue": null,
+   "pages": "9459-9474",
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2020/file/6b493230205f780e1bc26945df7481e5-Paper.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3027879771",
+   "authors": [
+    {
+     "name": "Patrick Lewis",
+     "family_name": "Lewis",
+     "orcid": "0000-0002-2192-9543",
+     "position": 1
+    },
+    {
+     "name": "Ethan Perez",
+     "family_name": "Perez",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Aleksandra Piktus",
+     "family_name": "Piktus",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Fabio Petroni",
+     "family_name": "Petroni",
+     "orcid": "0009-0005-5996-9830",
+     "position": 4
+    },
+    {
+     "name": "Vladimir Karpukhin",
+     "family_name": "Karpukhin",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Naman Goyal",
+     "family_name": "Goyal",
+     "orcid": "0000-0002-7565-4303",
+     "position": 6
+    },
+    {
+     "name": "Heinrich Küttler",
+     "family_name": "Küttler",
+     "orcid": null,
+     "position": 7
+    },
+    {
+     "name": "Mike Lewis",
+     "family_name": "Lewis",
+     "orcid": "0000-0003-0679-6612",
+     "position": 8
+    },
+    {
+     "name": "Wen-tau Yih",
+     "family_name": "Yih",
+     "orcid": null,
+     "position": 9
+    },
+    {
+     "name": "Tim Rocktäschel",
+     "family_name": "Rocktäschel",
+     "orcid": null,
+     "position": 10
+    },
+    {
+     "name": "Sebastian Riedel",
+     "family_name": "Riedel",
+     "orcid": "0000-0002-3655-2486",
+     "position": 11
+    },
+    {
+     "name": "Douwe Kiela",
+     "family_name": "Kiela",
+     "orcid": null,
+     "position": 12
+    }
+   ],
+   "topics": [
+    "Information Retrieval and Search Behavior",
+    "Multimodal Machine Learning Applications",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1732222442",
+    "https://openalex.org/W1793121960",
+    "https://openalex.org/W1801866228",
+    "https://openalex.org/W2252136820",
+    "https://openalex.org/W2558203065",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W2964121744",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W3015883388"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.18653/v1/n19-1423",
+   "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+   "abstract": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers. Unlike recent language representation models (Peters et al., 2018a; Radford et al., 2018), BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers. As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications. BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5 (7.7 point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement).",
+   "year": 2019,
+   "venue": "Conference of the North American Chapter of the Association for Computational Linguistics: Human Language Technologies (NAACL-HLT)",
+   "volume": null,
+   "issue": null,
+   "pages": "4171-4186",
+   "open_access": true,
+   "oa_url": "https://doi.org/10.18653/v1/n19-1423",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2963341956",
+   "authors": [
+    {
+     "name": "Jacob Devlin",
+     "family_name": "Devlin",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Ming-Wei Chang",
+     "family_name": "Chang",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Kenton Lee",
+     "family_name": "Lee",
+     "orcid": "0000-0002-9534-5970",
+     "position": 3
+    },
+    {
+     "name": "Kristina Toutanova",
+     "family_name": "Toutanova",
+     "orcid": "0009-0005-3458-9049",
+     "position": 4
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W131533222",
+    "https://openalex.org/W1486649854",
+    "https://openalex.org/W1539309091",
+    "https://openalex.org/W1566289585",
+    "https://openalex.org/W1599016936",
+    "https://openalex.org/W2108598243",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2626778328"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1609.02907",
+   "title": "Semi-Supervised Classification with Graph Convolutional Networks",
+   "abstract": "We present a scalable approach for semi-supervised learning on graph-structured data that is based on an efficient variant of convolutional neural networks which operate directly on graphs. We motivate the choice of our convolutional architecture via a localized first-order approximation of spectral graph convolutions. Our model scales linearly in the number of graph edges and learns hidden layer representations that encode both local graph structure and features of nodes. In a number of experiments on citation networks and on a knowledge graph dataset we demonstrate that our approach outperforms related methods by a significant margin.",
+   "year": 2016,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/1609.02907",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2519887557",
+   "authors": [
+    {
+     "name": "Thomas Kipf",
+     "family_name": "Kipf",
+     "orcid": "0000-0003-4486-409X",
+     "position": 1
+    },
+    {
+     "name": "Max Welling",
+     "family_name": "Welling",
+     "orcid": "0000-0003-1484-2121",
+     "position": 2
+    }
+   ],
+   "topics": [
+    "Advanced Graph Neural Networks",
+    "Complex Network Analysis Techniques",
+    "Graph Theory and Algorithms"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1512387364",
+    "https://openalex.org/W1533861849",
+    "https://openalex.org/W1677991150",
+    "https://openalex.org/W1888005072",
+    "https://openalex.org/W2104290444",
+    "https://openalex.org/W2194775991",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.52202/068431-1800",
+   "title": "Chain-Of-Thought Prompting Elicits Reasoning in Large Language Models",
+   "abstract": "We explore how generating a chain of thought -- a series of intermediate reasoning steps -- significantly improves the ability of large language models to perform complex reasoning. In particular, we show how such reasoning abilities emerge naturally in sufficiently large language models via a simple method called chain of thought prompting, where a few chain of thought demonstrations are provided as exemplars in prompting. Experiments on three large language models show that chain of thought prompting improves performance on a range of arithmetic, commonsense, and symbolic reasoning tasks. The empirical gains can be striking. For instance, prompting a 540B-parameter language model with just eight chain of thought exemplars achieves state of the art accuracy on the GSM8K benchmark of math word problems, surpassing even finetuned GPT-3 with a verifier.",
+   "year": 2022,
+   "venue": "neural information processing systems",
+   "volume": null,
+   "issue": null,
+   "pages": "24824-24837",
+   "open_access": true,
+   "oa_url": "https://doi.org/10.52202/068431-1800",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W7133224126",
+   "authors": [
+    {
+     "name": "Jason Wei",
+     "family_name": "Wei",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Xuezhi Wang",
+     "family_name": "Wang",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Dale Schuurmans",
+     "family_name": "Schuurmans",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Maarten Bosma",
+     "family_name": "Bosma",
+     "orcid": null,
+     "position": 4
+    },
+    {
+     "name": "Brian Ichter",
+     "family_name": "Ichter",
+     "orcid": "0000-0002-6955-6432",
+     "position": 5
+    },
+    {
+     "name": "Fei Xia",
+     "family_name": "Xia",
+     "orcid": "0000-0003-4343-1444",
+     "position": 6
+    },
+    {
+     "name": "Ed Chi",
+     "family_name": "Chi",
+     "orcid": null,
+     "position": 7
+    },
+    {
+     "name": "Quoc Viet Le",
+     "family_name": "Le",
+     "orcid": "0000-0002-1087-2844",
+     "position": 8
+    },
+    {
+     "name": "Denny Zhou",
+     "family_name": "Zhou",
+     "orcid": null,
+     "position": 9
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1539746312",
+    "https://openalex.org/W1581407678",
+    "https://openalex.org/W2077824186",
+    "https://openalex.org/W2105717194",
+    "https://openalex.org/W2251935656",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W2981852735"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1706.03762",
+   "title": "Attention Is All You Need",
+   "abstract": "The dominant sequence transduction models are based on complex recurrent or convolutional neural networks in an encoder-decoder configuration. The best performing models also connect the encoder and decoder through an attention mechanism. We propose a new simple network architecture, the Transformer, based solely on attention mechanisms, dispensing with recurrence and convolutions entirely. Experiments on two machine translation tasks show these models to be superior in quality while being more parallelizable and requiring significantly less time to train. Our model achieves 28.4 BLEU on the WMT 2014 English-to-German translation task, improving over the existing best results, including ensembles by over 2 BLEU. On the WMT 2014 English-to-French translation task, our model establishes a new single-model state-of-the-art BLEU score of 41.8 after training for 3.5 days on eight GPUs, a small fraction of the training costs of the best models from the literature. We show that the Transformer generalizes well to other tasks by applying it successfully to English constituency parsing both with large and limited training data.",
+   "year": 2017,
+   "venue": "neural information processing systems",
+   "volume": "30",
+   "issue": null,
+   "pages": "5998-6008",
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/3f5ee243547dee91fbd053c1c4a845aa-Abstract.html",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2626778328",
+   "authors": [
+    {
+     "name": "Ashish Vaswani",
+     "family_name": "Vaswani",
+     "orcid": "0000-0002-7794-2085",
+     "position": 1
+    },
+    {
+     "name": "Noam Shazeer",
+     "family_name": "Shazeer",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Niki Parmar",
+     "family_name": "Parmar",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Jakob Uszkoreit",
+     "family_name": "Uszkoreit",
+     "orcid": "0000-0001-5066-7530",
+     "position": 4
+    },
+    {
+     "name": "Llion Jones",
+     "family_name": "Jones",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Aidan N. Gomez",
+     "family_name": "Gomez",
+     "orcid": "0000-0001-5601-5437",
+     "position": 6
+    },
+    {
+     "name": "Łukasz Kaiser",
+     "family_name": "Kaiser",
+     "orcid": "0000-0003-1092-6010",
+     "position": 7
+    },
+    {
+     "name": "Illia Polosukhin",
+     "family_name": "Polosukhin",
+     "orcid": null,
+     "position": 8
+    }
+   ],
+   "topics": [
+    "Natural Language Processing Techniques",
+    "Speech Recognition and Synthesis",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1525783482",
+    "https://openalex.org/W1793121960",
+    "https://openalex.org/W1810943226",
+    "https://openalex.org/W1844586848",
+    "https://openalex.org/W1869752048",
+    "https://openalex.org/W2194775991",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1503.03585",
+   "title": "Deep Unsupervised Learning using Nonequilibrium Thermodynamics",
+   "abstract": "A central problem in machine learning involves modeling complex data-sets using highly flexi-ble families of probability distributions in which learning, sampling, inference, and evaluation are still analytically or computationally tractable. Here, we develop an approach that simultane-ously achieves both flexibility and tractability. The essential idea, inspired by non-equilibrium statistical physics, is to systematically and slowly destroy structure in a data distribution through an iterative forward diffusion process. We then learn a reverse diffusion process that restores structure in data, yielding a highly flexible and tractable generative model of the data. This ap-proach allows us to rapidly learn, sample from, and evaluate probabilities in deep generative models with thousands of layers or time steps, as well as to compute conditional and posterior probabilities under the learned model. We addi-tionally release an open source reference imple-mentation of the algorithm. 1.",
+   "year": 2015,
+   "venue": "International Conference on Machine Learning",
+   "volume": null,
+   "issue": null,
+   "pages": "2256-2265",
+   "open_access": true,
+   "oa_url": "http://proceedings.mlr.press/v37/sohl-dickstein15.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2962736171",
+   "authors": [
+    {
+     "name": "Jascha Sohl‐Dickstein",
+     "family_name": "Sohl‐Dickstein",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Eric A. Weiss",
+     "family_name": "Weiss",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Niru Maheswaranathan",
+     "family_name": "Maheswaranathan",
+     "orcid": "0000-0002-3946-4705",
+     "position": 3
+    },
+    {
+     "name": "Surya Ganguli",
+     "family_name": "Ganguli",
+     "orcid": "0000-0002-9264-7551",
+     "position": 4
+    }
+   ],
+   "topics": [
+    "Gaussian Processes and Bayesian Inference",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Neural Networks and Applications"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1491468723",
+    "https://openalex.org/W1496559305",
+    "https://openalex.org/W1513873506",
+    "https://openalex.org/W1516111018",
+    "https://openalex.org/W1583912456"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": null,
+   "title": "Adam: A Method for Stochastic Optimization",
+   "abstract": "We introduce Adam, an algorithm for first-order gradient-based optimization of stochastic objective functions. The method is straightforward to implement and is based on adaptive estimates of lower-order moments of the gradients. The method is computationally efficient, has little memory requirements and is well suited for problems that are large in terms of data and/or parameters. The method is also appropriate for non-stationary objectives and problems with very noisy and/or sparse gradients. The method exhibits invariance to diagonal rescaling of the gradients by adapting to the geometry of the objective function. The hyper-parameters have intuitive interpretations and typically require little tuning. Some connections to related algorithms, on which Adam was inspired, are discussed. We also analyze the theoretical convergence properties of the algorithm and provide a regret bound on the convergence rate that is comparable to the best known results under the online convex optimization framework. We demonstrate that Adam works well in practice and compares favorably to other stochastic optimization methods.",
+   "year": 2015,
+   "venue": "UvA-DARE (University of Amsterdam)",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/abs/1412.6980v5",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2964121744",
+   "authors": [
+    {
+     "name": "D.P. Kingma",
+     "family_name": "Kingma",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "L.J. Ba",
+     "family_name": "Ba",
+     "orcid": null,
+     "position": 2
+    }
+   ],
+   "topics": [
+    "Advanced Bandit Algorithms Research",
+    "Advanced Optimization Algorithms Research",
+    "Stochastic Gradient Optimization Techniques"
+   ],
+   "reference_ids": [],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1109/cvpr.2016.90",
+   "title": "Deep Residual Learning for Image Recognition",
+   "abstract": "Deeper neural networks are more difficult to train. We present a residual learning framework to ease the training of networks that are substantially deeper than those used previously. We explicitly reformulate the layers as learning residual functions with reference to the layer inputs, instead of learning unreferenced functions. We provide comprehensive empirical evidence showing that these residual networks are easier to optimize, and can gain accuracy from considerably increased depth. On the ImageNet dataset we evaluate residual nets with a depth of up to 152 layers - 8× deeper than VGG nets [40] but still having lower complexity. An ensemble of these residual nets achieves 3.57% error on the ImageNet test set. This result won the 1st place on the ILSVRC 2015 classification task. We also present analysis on CIFAR-10 with 100 and 1000 layers. The depth of representations is of central importance for many visual recognition tasks. Solely due to our extremely deep representations, we obtain a 28% relative improvement on the COCO object detection dataset. Deep residual nets are foundations of our submissions to ILSVRC & COCO 2015 competitions1, where we also won the 1st places on the tasks of ImageNet detection, ImageNet localization, COCO detection, and COCO segmentation.",
+   "year": 2016,
+   "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings",
+   "volume": "2016",
+   "issue": null,
+   "pages": "770-778",
+   "open_access": false,
+   "oa_url": null,
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2194775991",
+   "authors": [
+    {
+     "name": "Kaiming He",
+     "family_name": "He",
+     "orcid": "0000-0001-7318-9658",
+     "position": 1
+    },
+    {
+     "name": "Xiangyu Zhang",
+     "family_name": "Zhang",
+     "orcid": "0000-0003-2138-4608",
+     "position": 2
+    },
+    {
+     "name": "Shaoqing Ren",
+     "family_name": "Ren",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Jian Sun",
+     "family_name": "Sun",
+     "orcid": "0000-0002-6178-4166",
+     "position": 4
+    }
+   ],
+   "topics": [
+    "Advanced Image and Video Retrieval Techniques",
+    "Advanced Neural Network Applications",
+    "Domain Adaptation and Few-Shot Learning"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1026270304",
+    "https://openalex.org/W1487583988",
+    "https://openalex.org/W1533861849",
+    "https://openalex.org/W1536680647",
+    "https://openalex.org/W1677182931"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1810.04805",
+   "title": "BERT: Pre-training of Deep Bidirectional Transformers for Language Understanding",
+   "abstract": "We introduce a new language representation model called BERT, which stands for Bidirectional Encoder Representations from Transformers. Unlike recent language representation models, BERT is designed to pre-train deep bidirectional representations from unlabeled text by jointly conditioning on both left and right context in all layers. As a result, the pre-trained BERT model can be fine-tuned with just one additional output layer to create state-of-the-art models for a wide range of tasks, such as question answering and language inference, without substantial task-specific architecture modifications. BERT is conceptually simple and empirically powerful. It obtains new state-of-the-art results on eleven natural language processing tasks, including pushing the GLUE score to 80.5% (7.7% point absolute improvement), MultiNLI accuracy to 86.7% (4.6% absolute improvement), SQuAD v1.1 question answering Test F1 to 93.2 (1.5 point absolute improvement) and SQuAD v2.0 Test F1 to 83.1 (5.1 point absolute improvement).",
+   "year": 2018,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/1810.04805",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2896457183",
+   "authors": [
+    {
+     "name": "Jacob Devlin",
+     "family_name": "Devlin",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Ming-Wei Chang",
+     "family_name": "Chang",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Kenton Lee",
+     "family_name": "Lee",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Kristina Toutanova",
+     "family_name": "Toutanova",
+     "orcid": "0009-0005-3458-9049",
+     "position": 4
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W131533222",
+    "https://openalex.org/W1539309091",
+    "https://openalex.org/W1566289585",
+    "https://openalex.org/W1840435438",
+    "https://openalex.org/W2025768430",
+    "https://openalex.org/W2612431505"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1109/cvpr52688.2022.01042",
+   "title": "High-Resolution Image Synthesis with Latent Diffusion Models",
+   "abstract": "By decomposing the image formation process into a sequential application of denoising autoencoders, diffusion models (DMs) achieve state-of-the-art synthesis results on image data and beyond. Additionally, their formulation allows for a guiding mechanism to control the image generation process without retraining. However, since these models typically operate directly in pixel space, optimization of powerful DMs often consumes hundreds of GPU days and inference is expensive due to sequential evaluations. To enable DM training on limited computational resources while retaining their quality and flexibility, we apply them in the latent space of powerful pretrained autoencoders. In contrast to previous work, training diffusion models on such a representation allows for the first time to reach a near-optimal point between complexity reduction and detail preservation, greatly boosting visual fidelity. By introducing cross-attention layers into the model architecture, we turn diffusion models into powerful and flexible generators for general conditioning inputs such as text or bounding boxes and high-resolution synthesis becomes possible in a convolutional manner. Our latent diffusion models (LDMs) achieve new state of the art scores for image inpainting and class-conditional image synthesis and highly competitive performance on various tasks, including unconditional image generation, text-to-image synthesis, and super-resolution, while significantly reducing computational requirements compared to pixel-based DMs.",
+   "year": 2022,
+   "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings",
+   "volume": null,
+   "issue": null,
+   "pages": "10674-10685",
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2112.10752",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4312933868",
+   "authors": [
+    {
+     "name": "Robin Rombach",
+     "family_name": "Rombach",
+     "orcid": "0009-0001-0105-1526",
+     "position": 1
+    },
+    {
+     "name": "Andreas Blattmann",
+     "family_name": "Blattmann",
+     "orcid": "0009-0008-4584-0245",
+     "position": 2
+    },
+    {
+     "name": "Dominik Lorenz",
+     "family_name": "Lorenz",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Patrick Esser",
+     "family_name": "Esser",
+     "orcid": null,
+     "position": 4
+    },
+    {
+     "name": "Björn Ommer",
+     "family_name": "Ommer",
+     "orcid": "0000-0003-0766-120X",
+     "position": 5
+    }
+   ],
+   "topics": [
+    "Advanced Neural Network Applications",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1583912456",
+    "https://openalex.org/W1909320841",
+    "https://openalex.org/W2031342017",
+    "https://openalex.org/W2108598243",
+    "https://openalex.org/W2125389028",
+    "https://openalex.org/W2129069237",
+    "https://openalex.org/W2259643685",
+    "https://openalex.org/W2626778328",
+    "https://openalex.org/W2896457183",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W3036167779",
+    "https://openalex.org/W3092442149",
+    "https://openalex.org/W3162926177",
+    "https://openalex.org/W3212614734",
+    "https://openalex.org/W7237370443"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1706.02216",
+   "title": "Inductive Representation Learning on Large Graphs",
+   "abstract": "Low-dimensional embeddings of nodes in large graphs have proved extremely useful in a variety of prediction tasks, from content recommendation to identifying protein functions. However, most existing approaches require that all nodes in the graph are present during training of the embeddings; these previous approaches are inherently transductive and do not naturally generalize to unseen nodes. Here we present GraphSAGE, a general, inductive framework that leverages node feature information (e.g., text attributes) to efficiently generate node embeddings for previously unseen data. Instead of training individual embeddings for each node, we learn a function that generates embeddings by sampling and aggregating features from a node's local neighborhood. Our algorithm outperforms strong baselines on three inductive node-classification benchmarks: we classify the category of unseen nodes in evolving information graphs based on citation and Reddit post data, and we show that our algorithm generalizes to completely unseen graphs using a multi-graph dataset of protein-protein interactions.",
+   "year": 2017,
+   "venue": "neural information processing systems",
+   "volume": "30",
+   "issue": null,
+   "pages": "1024-1034",
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2017/hash/5dd9db5e033da9c6fb5ba83c7a7ebea9-Abstract.html",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2624431344",
+   "authors": [
+    {
+     "name": "William L. Hamilton",
+     "family_name": "Hamilton",
+     "orcid": "0000-0002-3330-353X",
+     "position": 1
+    },
+    {
+     "name": "Rex Ying",
+     "family_name": "Ying",
+     "orcid": "0000-0002-5856-5229",
+     "position": 2
+    },
+    {
+     "name": "Jure Leskovec",
+     "family_name": "Leskovec",
+     "orcid": "0000-0002-5411-923X",
+     "position": 3
+    }
+   ],
+   "topics": [
+    "Advanced Graph Neural Networks",
+    "Complex Network Analysis Techniques",
+    "Recommender Systems and Techniques"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1854214752",
+    "https://openalex.org/W1888005072",
+    "https://openalex.org/W1988115241",
+    "https://openalex.org/W2090891622",
+    "https://openalex.org/W2112090702",
+    "https://openalex.org/W2519887557",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1145/3744746",
+   "title": "A Comprehensive Overview of Large Language Models",
+   "abstract": "Large Language Models (LLMs) have recently demonstrated remarkable capabilities in natural language processing tasks and beyond. This success of LLMs has led to a large influx of research contributions in this direction. These works encompass diverse topics such as architectural innovations, better training strategies, context length improvements, fine-tuning, multimodal LLMs, robotics, datasets, benchmarking, efficiency, and more. With the rapid development of techniques and regular breakthroughs in LLM research, it has become considerably challenging to perceive the bigger picture of the advances in this direction. Considering the rapidly emerging plethora of literature on LLMs, it is imperative that the research community is able to benefit from a concise yet comprehensive overview of the recent developments in this field. This article provides an overview of the literature on a broad range of LLM-related concepts. Our self-contained comprehensive overview of LLMs discusses relevant background concepts along with covering the advanced topics at the frontier of research in LLMs. This review article is intended to provide not only a systematic survey but also a quick, comprehensive reference for the researchers and practitioners to draw insights from extensive, informative summaries of the existing works to advance the LLM research.",
+   "year": 2025,
+   "venue": "ACM Transactions on Intelligent Systems and Technology",
+   "volume": "16",
+   "issue": "5",
+   "pages": "1-72",
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2307.06435",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4411403346",
+   "authors": [
+    {
+     "name": "Humza Naveed",
+     "family_name": "Naveed",
+     "orcid": "0000-0003-4962-903X",
+     "position": 1
+    },
+    {
+     "name": "Asad Ullah Khan",
+     "family_name": "Khan",
+     "orcid": "0000-0002-5127-527X",
+     "position": 2
+    },
+    {
+     "name": "Shi Qiu",
+     "family_name": "Qiu",
+     "orcid": "0000-0001-9958-180X",
+     "position": 3
+    },
+    {
+     "name": "Muhammad Saqib",
+     "family_name": "Saqib",
+     "orcid": "0000-0003-4374-0888",
+     "position": 4
+    },
+    {
+     "name": "Saeed Anwar",
+     "family_name": "Anwar",
+     "orcid": "0000-0002-0692-8411",
+     "position": 5
+    },
+    {
+     "name": "Muhammad Usman",
+     "family_name": "Usman",
+     "orcid": "0000-0003-2059-7206",
+     "position": 6
+    },
+    {
+     "name": "Naveed Akhtar",
+     "family_name": "Akhtar",
+     "orcid": "0000-0003-3406-673X",
+     "position": 7
+    },
+    {
+     "name": "Nick M. Barnes",
+     "family_name": "Barnes",
+     "orcid": "0000-0002-9343-9535",
+     "position": 8
+    },
+    {
+     "name": "Ajmal Saeed Mian",
+     "family_name": "Mian",
+     "orcid": "0000-0002-5206-3842",
+     "position": 9
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1934849960",
+    "https://openalex.org/W2037450062",
+    "https://openalex.org/W204995840",
+    "https://openalex.org/W2121879602",
+    "https://openalex.org/W2130158090",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2896457183",
+    "https://openalex.org/W2965373594",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W7133224126"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2307.10169",
+   "title": "Challenges and Applications of Large Language Models",
+   "abstract": "Large Language Models (LLMs) went from non-existent to ubiquitous in the machine learning discourse within a few years. Due to the fast pace of the field, it is difficult to identify the remaining challenges and already fruitful application areas. In this paper, we aim to establish a systematic set of open problems and application successes so that ML researchers can comprehend the field's current state more quickly and become productive.",
+   "year": 2023,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2307.10169",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4384920109",
+   "authors": [
+    {
+     "name": "Jean Kaddour",
+     "family_name": "Kaddour",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Joshua Harris",
+     "family_name": "Harris",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Maximilian Mozes",
+     "family_name": "Mozes",
+     "orcid": "0000-0001-8138-3792",
+     "position": 3
+    },
+    {
+     "name": "Herbie Bradley",
+     "family_name": "Bradley",
+     "orcid": "0000-0001-5390-1257",
+     "position": 4
+    },
+    {
+     "name": "Roberta Răileanu",
+     "family_name": "Răileanu",
+     "orcid": "0009-0003-2057-2903",
+     "position": 5
+    },
+    {
+     "name": "Robert McHardy",
+     "family_name": "McHardy",
+     "orcid": null,
+     "position": 6
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1566289585",
+    "https://openalex.org/W1871676304",
+    "https://openalex.org/W1966189451",
+    "https://openalex.org/W1969900674",
+    "https://openalex.org/W1991800036",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W3098425262",
+    "https://openalex.org/W7133224126"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2312.10997",
+   "title": "Retrieval-Augmented Generation for Large Language Models: A Survey",
+   "abstract": "Large Language Models (LLMs) showcase impressive capabilities but encounter challenges like hallucination, outdated knowledge, and non-transparent, untraceable reasoning processes. Retrieval-Augmented Generation (RAG) has emerged as a promising solution by incorporating knowledge from external databases. This enhances the accuracy and credibility of the generation, particularly for knowledge-intensive tasks, and allows for continuous knowledge updates and integration of domain-specific information. RAG synergistically merges LLMs' intrinsic knowledge with the vast, dynamic repositories of external databases. This comprehensive review paper offers a detailed examination of the progression of RAG paradigms, encompassing the Naive RAG, the Advanced RAG, and the Modular RAG. It meticulously scrutinizes the tripartite foundation of RAG frameworks, which includes the retrieval, the generation and the augmentation techniques. The paper highlights the state-of-the-art technologies embedded in each of these critical components, providing a profound understanding of the advancements in RAG systems. Furthermore, this paper introduces up-to-date evaluation framework and benchmark. At the end, this article delineates the challenges currently faced and points out prospective avenues for research and development.",
+   "year": 2023,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2312.10997",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4389984066",
+   "authors": [
+    {
+     "name": "Yunfan Gao",
+     "family_name": "Gao",
+     "orcid": "0000-0002-7932-2752",
+     "position": 1
+    },
+    {
+     "name": "Yun Xiong",
+     "family_name": "Xiong",
+     "orcid": "0000-0002-8575-5415",
+     "position": 2
+    },
+    {
+     "name": "Xinyu Gao",
+     "family_name": "Gao",
+     "orcid": "0000-0001-7654-3800",
+     "position": 3
+    },
+    {
+     "name": "Kangxiang Jia",
+     "family_name": "Jia",
+     "orcid": "0009-0001-0054-5049",
+     "position": 4
+    },
+    {
+     "name": "Jinliu Pan",
+     "family_name": "Pan",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Yuxi Bi",
+     "family_name": "Bi",
+     "orcid": "0009-0003-6921-6934",
+     "position": 6
+    },
+    {
+     "name": "Yi Qi Dai",
+     "family_name": "Dai",
+     "orcid": "0000-0003-1219-2436",
+     "position": 7
+    },
+    {
+     "name": "Jiawei Sun",
+     "family_name": "Sun",
+     "orcid": "0000-0003-1332-6758",
+     "position": 8
+    },
+    {
+     "name": "Wang, Meng",
+     "family_name": "Meng",
+     "orcid": null,
+     "position": 9
+    },
+    {
+     "name": "Wang, Haofen",
+     "family_name": "Haofen",
+     "orcid": null,
+     "position": 10
+    }
+   ],
+   "topics": [
+    "Information Retrieval and Search Behavior",
+    "Multimodal Machine Learning Applications",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1625582487",
+    "https://openalex.org/W2070246124",
+    "https://openalex.org/W2252136820",
+    "https://openalex.org/W2523790121",
+    "https://openalex.org/W2525332836",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W3015883388",
+    "https://openalex.org/W3098425262"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1907.05600",
+   "title": "Generative Modeling by Estimating Gradients of the Data Distribution",
+   "abstract": "We introduce a new generative model where samples are produced via Langevin dynamics using gradients of the data distribution estimated with score matching. Because gradients can be ill-defined and hard to estimate when the data resides on low-dimensional manifolds, we perturb the data with different levels of Gaussian noise, and jointly estimate the corresponding scores, i.e., the vector fields of gradients of the perturbed data distribution for all noise levels. For sampling, we propose an annealed Langevin dynamics where we use gradients corresponding to gradually decreasing noise levels as the sampling process gets closer to the data manifold. Our framework allows flexible model architectures, requires no sampling during training or the use of adversarial methods, and provides a learning objective that can be used for principled model comparisons. Our models produce samples comparable to GANs on MNIST, CelebA and CIFAR-10 datasets, achieving a new state-of-the-art inception score of 8.87 on CIFAR-10. Additionally, we demonstrate that our models learn effective representations via image inpainting experiments.",
+   "year": 2019,
+   "venue": "neural information processing systems",
+   "volume": "32",
+   "issue": null,
+   "pages": "11895-11907",
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2019/file/3001ef257407d5a371a96dcd947c7d93-Paper.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2959300817",
+   "authors": [
+    {
+     "name": "Yang Sup Song",
+     "family_name": "Song",
+     "orcid": "0000-0001-7426-4496",
+     "position": 1
+    },
+    {
+     "name": "Stefano Ermon",
+     "family_name": "Ermon",
+     "orcid": "0000-0003-0039-2887",
+     "position": 2
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Model Reduction and Neural Networks"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1513873506",
+    "https://openalex.org/W1524012148",
+    "https://openalex.org/W1583912456",
+    "https://openalex.org/W1810943226",
+    "https://openalex.org/W1840847274",
+    "https://openalex.org/W2962736171"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2105.05233",
+   "title": "Diffusion Models Beat GANs on Image Synthesis",
+   "abstract": "We show that diffusion models can achieve image sample quality superior to the current state-of-the-art generative models. We achieve this on unconditional image synthesis by finding a better architecture through a series of ablations. For conditional image synthesis, we further improve sample quality with classifier guidance: a simple, compute-efficient method for trading off diversity for fidelity using gradients from a classifier. We achieve an FID of 2.97 on ImageNet 128$\\times$128, 4.59 on ImageNet 256$\\times$256, and 7.72 on ImageNet 512$\\times$512, and we match BigGAN-deep even with as few as 25 forward passes per sample, all while maintaining better coverage of the distribution. Finally, we find that classifier guidance combines well with upsampling diffusion models, further improving FID to 3.94 on ImageNet 256$\\times$256 and 3.85 on ImageNet 512$\\times$512. We release our code at https://github.com/openai/guided-diffusion",
+   "year": 2021,
+   "venue": "neural information processing systems",
+   "volume": "34",
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://proceedings.neurips.cc/paper_files/paper/2021/file/49ad23d1ec9fa4bd8d77d02681df5cfa-Paper.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3162926177",
+   "authors": [
+    {
+     "name": "Prafulla Dhariwal",
+     "family_name": "Dhariwal",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Alex Nichol",
+     "family_name": "Nichol",
+     "orcid": null,
+     "position": 2
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Digital Media Forensic Detection",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1673923490",
+    "https://openalex.org/W2026799324",
+    "https://openalex.org/W2042492924",
+    "https://openalex.org/W2116064496",
+    "https://openalex.org/W2125389028",
+    "https://openalex.org/W2129069237",
+    "https://openalex.org/W2626778328",
+    "https://openalex.org/W2959300817",
+    "https://openalex.org/W2964121744",
+    "https://openalex.org/W3036167779",
+    "https://openalex.org/W3092442149",
+    "https://openalex.org/W3122887982",
+    "https://openalex.org/W3135367836"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1016/j.aiopen.2021.01.001",
+   "title": "Graph neural networks: A review of methods and applications",
+   "abstract": "Lots of learning tasks require dealing with graph data which contains rich relation information among elements. Modeling physics systems, learning molecular fingerprints, predicting protein interface, and classifying diseases demand a model to learn from graph inputs. In other domains such as learning from non-structural data like texts and images, reasoning on extracted structures (like the dependency trees of sentences and the scene graphs of images) is an important research topic which also needs graph reasoning models. Graph neural networks (GNNs) are neural models that capture the dependence of graphs via message passing between the nodes of graphs. In recent years, variants of GNNs such as graph convolutional network (GCN), graph attention network (GAT), graph recurrent network (GRN) have demonstrated ground-breaking performances on many deep learning tasks. In this survey, we propose a general design pipeline for GNN models and discuss the variants of each component, systematically categorize the applications, and propose four open problems for future research.",
+   "year": 2020,
+   "venue": "AI Open",
+   "volume": "1",
+   "issue": null,
+   "pages": "57-81",
+   "open_access": true,
+   "oa_url": "https://doi.org/10.1016/j.aiopen.2021.01.001",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3152893301",
+   "authors": [
+    {
+     "name": "Jie Zhou",
+     "family_name": "Zhou",
+     "orcid": "0000-0001-7701-234X",
+     "position": 1
+    },
+    {
+     "name": "Ganqu Cui",
+     "family_name": "Cui",
+     "orcid": "0000-0001-6385-8547",
+     "position": 2
+    },
+    {
+     "name": "Shengding Hu",
+     "family_name": "Hu",
+     "orcid": "0009-0000-8037-2055",
+     "position": 3
+    },
+    {
+     "name": "Zhengyan Zhang",
+     "family_name": "Zhang",
+     "orcid": "0000-0003-2988-0083",
+     "position": 4
+    },
+    {
+     "name": "Cheng Hong Yang",
+     "family_name": "Yang",
+     "orcid": "0000-0001-7821-0030",
+     "position": 5
+    },
+    {
+     "name": "Zhiyuan Liu",
+     "family_name": "Liu",
+     "orcid": "0000-0002-7709-2543",
+     "position": 6
+    },
+    {
+     "name": "Lifeng Wang",
+     "family_name": "Wang",
+     "orcid": "0000-0001-5095-6842",
+     "position": 7
+    },
+    {
+     "name": "Changcheng Li",
+     "family_name": "Li",
+     "orcid": "0000-0001-7022-0947",
+     "position": 8
+    },
+    {
+     "name": "Maosong Sun",
+     "family_name": "Sun",
+     "orcid": "0000-0002-6011-6115",
+     "position": 9
+    }
+   ],
+   "topics": [
+    "Advanced Graph Neural Networks",
+    "Computational Drug Discovery Methods",
+    "Graph Theory and Algorithms"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W103340358",
+    "https://openalex.org/W188630073",
+    "https://openalex.org/W1888005072",
+    "https://openalex.org/W2000375074",
+    "https://openalex.org/W2020890899",
+    "https://openalex.org/W2194775991",
+    "https://openalex.org/W2519887557",
+    "https://openalex.org/W2606780347",
+    "https://openalex.org/W2624431344",
+    "https://openalex.org/W2626778328",
+    "https://openalex.org/W2963341956"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1145/3626235",
+   "title": "Diffusion Models: A Comprehensive Survey of Methods and Applications",
+   "abstract": "Diffusion models have emerged as a powerful new family of deep generative models with record-breaking performance in many applications, including image synthesis, video generation, and molecule design. In this survey, we provide an overview of the rapidly expanding body of work on diffusion models, categorizing the research into three key areas: efficient sampling, improved likelihood estimation, and handling data with special structures. We also discuss the potential for combining diffusion models with other generative models for enhanced results. We further review the wide-ranging applications of diffusion models in fields spanning from computer vision, natural language processing, temporal data modeling, to interdisciplinary applications in other scientific disciplines. This survey aims to provide a contextualized, in-depth look at the state of diffusion models, identifying the key areas of focus and pointing to potential areas for further exploration. Github: https://github.com/YangLing0818/Diffusion-Models-Papers-Survey-Taxonomy",
+   "year": 2023,
+   "venue": "ACM Computing Surveys",
+   "volume": "56",
+   "issue": "4",
+   "pages": "1-39",
+   "open_access": true,
+   "oa_url": "https://dl.acm.org/doi/pdf/10.1145/3626235",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4387195417",
+   "authors": [
+    {
+     "name": "Ling Qiang Yang",
+     "family_name": "Yang",
+     "orcid": "0000-0003-1905-8053",
+     "position": 1
+    },
+    {
+     "name": "Zhilong Zhang",
+     "family_name": "Zhang",
+     "orcid": "0009-0009-9307-8440",
+     "position": 2
+    },
+    {
+     "name": "Yang Song",
+     "family_name": "Song",
+     "orcid": "0000-0003-3193-1679",
+     "position": 3
+    },
+    {
+     "name": "Shenda Hong",
+     "family_name": "Hong",
+     "orcid": "0000-0001-7521-5127",
+     "position": 4
+    },
+    {
+     "name": "Runsheng Xu",
+     "family_name": "Xu",
+     "orcid": "0000-0001-7375-9833",
+     "position": 5
+    },
+    {
+     "name": "Yue Zhao",
+     "family_name": "Zhao",
+     "orcid": "0000-0003-3401-4921",
+     "position": 6
+    },
+    {
+     "name": "Wentao Zhang",
+     "family_name": "Zhang",
+     "orcid": "0000-0002-7532-5550",
+     "position": 7
+    },
+    {
+     "name": "Bin Cui",
+     "family_name": "Cui",
+     "orcid": "0000-0003-1681-4677",
+     "position": 8
+    },
+    {
+     "name": "Ming–Hsuan Yang",
+     "family_name": "Yang",
+     "orcid": "0000-0003-4848-2304",
+     "position": 9
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1494871301",
+    "https://openalex.org/W1522684182",
+    "https://openalex.org/W1539309091",
+    "https://openalex.org/W1552154247",
+    "https://openalex.org/W1555683961",
+    "https://openalex.org/W2108598243",
+    "https://openalex.org/W2606780347",
+    "https://openalex.org/W2624431344",
+    "https://openalex.org/W2959300817",
+    "https://openalex.org/W2962736171",
+    "https://openalex.org/W3092442149",
+    "https://openalex.org/W3122887982",
+    "https://openalex.org/W3135367836",
+    "https://openalex.org/W3152893301",
+    "https://openalex.org/W3212614734",
+    "https://openalex.org/W4224035735",
+    "https://openalex.org/W4312933868",
+    "https://openalex.org/W7237370443"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1907.11692",
+   "title": "RoBERTa: A Robustly Optimized BERT Pretraining Approach",
+   "abstract": "Language model pretraining has led to significant performance gains but careful comparison between different approaches is challenging. Training is computationally expensive, often done on private datasets of different sizes, and, as we will show, hyperparameter choices have significant impact on the final results. We present a replication study of BERT pretraining (Devlin et al., 2019) that carefully measures the impact of many key hyperparameters and training data size. We find that BERT was significantly undertrained, and can match or exceed the performance of every model published after it. Our best model achieves state-of-the-art results on GLUE, RACE and SQuAD. These results highlight the importance of previously overlooked design choices, and raise questions about the source of recently reported improvements. We release our models and code.",
+   "year": 2019,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/1907.11692",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2965373594",
+   "authors": [
+    {
+     "name": "Liu, Yinhan",
+     "family_name": "Yinhan",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Ott, Myle",
+     "family_name": "Myle",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Goyal, Naman",
+     "family_name": "Naman",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Du, Jingfei",
+     "family_name": "Jingfei",
+     "orcid": null,
+     "position": 4
+    },
+    {
+     "name": "Joshi, Mandar",
+     "family_name": "Mandar",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Danqi Chen",
+     "family_name": "Chen",
+     "orcid": "0000-0002-6226-6838",
+     "position": 6
+    },
+    {
+     "name": "Omer Levy",
+     "family_name": "Levy",
+     "orcid": "0000-0001-7300-8191",
+     "position": 7
+    },
+    {
+     "name": "Mike Lewis",
+     "family_name": "Lewis",
+     "orcid": "0000-0003-0679-6612",
+     "position": 8
+    },
+    {
+     "name": "Luke Zettlemoyer",
+     "family_name": "Zettlemoyer",
+     "orcid": "0009-0008-8296-0764",
+     "position": 9
+    },
+    {
+     "name": "Veselin Stoyanov",
+     "family_name": "Stoyanov",
+     "orcid": "0009-0003-1250-4820",
+     "position": 10
+    }
+   ],
+   "topics": [
+    "Domain Adaptation and Few-Shot Learning",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W131533222",
+    "https://openalex.org/W1566289585",
+    "https://openalex.org/W1599016936",
+    "https://openalex.org/W1840435438",
+    "https://openalex.org/W203864031",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2102.09672",
+   "title": "Improved Denoising Diffusion Probabilistic Models",
+   "abstract": "Denoising diffusion probabilistic models (DDPM) are a class of generative models which have recently been shown to produce excellent samples. We show that with a few simple modifications, DDPMs can also achieve competitive log-likelihoods while maintaining high sample quality. Additionally, we find that learning variances of the reverse diffusion process allows sampling with an order of magnitude fewer forward passes with a negligible difference in sample quality, which is important for the practical deployment of these models. We additionally use precision and recall to compare how well DDPMs and GANs cover the target distribution. Finally, we show that the sample quality and likelihood of these models scale smoothly with model capacity and training compute, making them easily scalable. We release our code at https://github.com/openai/improved-diffusion",
+   "year": 2021,
+   "venue": "International Conference on Machine Learning",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "http://proceedings.mlr.press/v139/nichol21a/nichol21a.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3122887982",
+   "authors": [
+    {
+     "name": "Alex Nichol",
+     "family_name": "Nichol",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Prafulla Dhariwal",
+     "family_name": "Dhariwal",
+     "orcid": null,
+     "position": 2
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W2129069237",
+    "https://openalex.org/W2581236139",
+    "https://openalex.org/W2626778328",
+    "https://openalex.org/W2752253833",
+    "https://openalex.org/W2819579046",
+    "https://openalex.org/W2903697572",
+    "https://openalex.org/W2912298597",
+    "https://openalex.org/W2959300817"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2010.02502",
+   "title": "Denoising Diffusion Implicit Models",
+   "abstract": "Denoising diffusion probabilistic models (DDPMs) have achieved high quality image generation without adversarial training, yet they require simulating a Markov chain for many steps to produce a sample. To accelerate sampling, we present denoising diffusion implicit models (DDIMs), a more efficient class of iterative implicit probabilistic models with the same training procedure as DDPMs. In DDPMs, the generative process is defined as the reverse of a Markovian diffusion process. We construct a class of non-Markovian diffusion processes that lead to the same training objective, but whose reverse process can be much faster to sample from. We empirically demonstrate that DDIMs can produce high quality samples $10 \\times$ to $50 \\times$ faster in terms of wall-clock time compared to DDPMs, allow us to trade off computation for sample quality, and can perform semantically meaningful image interpolation directly in the latent space.",
+   "year": 2021,
+   "venue": "International Conference on Learning Representations",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://openreview.net/forum?id=St1giarCHLP",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3092442149",
+   "authors": [
+    {
+     "name": "Jiaming Song",
+     "family_name": "Song",
+     "orcid": "0000-0002-1931-1699",
+     "position": 1
+    },
+    {
+     "name": "Chenlin Meng",
+     "family_name": "Meng",
+     "orcid": "0009-0001-9661-0131",
+     "position": 2
+    },
+    {
+     "name": "Stefano Ermon",
+     "family_name": "Ermon",
+     "orcid": "0000-0003-0039-2887",
+     "position": 3
+    }
+   ],
+   "topics": [
+    "Adversarial Robustness in Machine Learning",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Image and Signal Denoising Methods"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1906598733",
+    "https://openalex.org/W1909320841",
+    "https://openalex.org/W2071048859",
+    "https://openalex.org/W2126398289",
+    "https://openalex.org/W2129069237",
+    "https://openalex.org/W2212271491",
+    "https://openalex.org/W2959300817",
+    "https://openalex.org/W3036167779"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2103.00020",
+   "title": "Learning Transferable Visual Models From Natural Language Supervision",
+   "abstract": "State-of-the-art computer vision systems are trained to predict a fixed set of predetermined object categories. This restricted form of supervision limits their generality and usability since additional labeled data is needed to specify any other visual concept. Learning directly from raw text about images is a promising alternative which leverages a much broader source of supervision. We demonstrate that the simple pre-training task of predicting which caption goes with which image is an efficient and scalable way to learn SOTA image representations from scratch on a dataset of 400 million (image, text) pairs collected from the internet. After pre-training, natural language is used to reference learned visual concepts (or describe new ones) enabling zero-shot transfer of the model to downstream tasks. We study the performance of this approach by benchmarking on over 30 different existing computer vision datasets, spanning tasks such as OCR, action recognition in videos, geo-localization, and many types of fine-grained object classification. The model transfers non-trivially to most tasks and is often competitive with a fully supervised baseline without the need for any dataset specific training. For instance, we match the accuracy of the original ResNet-50 on ImageNet zero-shot without needing to use any of the 1.28 million training examples it was trained on. We release our code and pre-trained model weights at https://github.com/OpenAI/CLIP.",
+   "year": 2021,
+   "venue": "International Conference on Machine Learning",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "http://proceedings.mlr.press/v139/radford21a/radford21a.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3135367836",
+   "authors": [
+    {
+     "name": "Alec Radford",
+     "family_name": "Radford",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Jong Wook Kim",
+     "family_name": "Kim",
+     "orcid": "0000-0001-8373-1893",
+     "position": 2
+    },
+    {
+     "name": "Chris Hallacy",
+     "family_name": "Hallacy",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Ramesh, Aditya",
+     "family_name": "Aditya",
+     "orcid": null,
+     "position": 4
+    },
+    {
+     "name": "Gabriel Goh",
+     "family_name": "Goh",
+     "orcid": null,
+     "position": 5
+    },
+    {
+     "name": "Sandhini Agarwal",
+     "family_name": "Agarwal",
+     "orcid": null,
+     "position": 6
+    },
+    {
+     "name": "Girish Sastry",
+     "family_name": "Sastry",
+     "orcid": null,
+     "position": 7
+    },
+    {
+     "name": "Amanda Askell",
+     "family_name": "Askell",
+     "orcid": null,
+     "position": 8
+    },
+    {
+     "name": "Pamela Mishkin",
+     "family_name": "Mishkin",
+     "orcid": null,
+     "position": 9
+    },
+    {
+     "name": "Jack Clark",
+     "family_name": "Clark",
+     "orcid": null,
+     "position": 10
+    },
+    {
+     "name": "Gretchen Marie Krueger",
+     "family_name": "Krueger",
+     "orcid": null,
+     "position": 11
+    },
+    {
+     "name": "Ilya Sutskever",
+     "family_name": "Sutskever",
+     "orcid": null,
+     "position": 12
+    }
+   ],
+   "topics": [
+    "Advanced Neural Network Applications",
+    "Domain Adaptation and Few-Shot Learning",
+    "Multimodal Machine Learning Applications"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1486649854",
+    "https://openalex.org/W1527575280",
+    "https://openalex.org/W1593045043",
+    "https://openalex.org/W1677182931",
+    "https://openalex.org/W1812645736",
+    "https://openalex.org/W2108598243",
+    "https://openalex.org/W2194775991",
+    "https://openalex.org/W2896457183",
+    "https://openalex.org/W2964121744",
+    "https://openalex.org/W2981852735"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.1109/cvpr.2009.5206848",
+   "title": "ImageNet: A large-scale hierarchical image database",
+   "abstract": "The explosion of image data on the Internet has the potential to foster more sophisticated and robust models and algorithms to index, retrieve, organize and interact with images and multimedia data. But exactly how such data can be harnessed and organized remains a critical problem. We introduce here a new database called “ImageNet”, a large-scale ontology of images built upon the backbone of the WordNet structure. ImageNet aims to populate the majority of the 80,000 synsets of WordNet with an average of 500–1000 clean and full resolution images. This will result in tens of millions of annotated images organized by the semantic hierarchy of WordNet. This paper offers a detailed analysis of ImageNet in its current state: 12 subtrees with 5247 synsets and 3.2 million images in total. We show that ImageNet is much larger in scale and diversity and much more accurate than the current image datasets. Constructing such a large-scale database is a challenging task. We describe the data collection scheme with Amazon Mechanical Turk. Lastly, we illustrate the usefulness of ImageNet through three simple applications in object recognition, image classification and automatic object clustering. We hope that the scale, accuracy, diversity and hierarchical structure of ImageNet can offer unparalleled opportunities to researchers in the computer vision community and beyond.",
+   "year": 2009,
+   "venue": "IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings - IEEE Computer Society Conference on Computer Vision and Pattern Recognition/Proceedings",
+   "volume": null,
+   "issue": null,
+   "pages": "248-255",
+   "open_access": false,
+   "oa_url": null,
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2108598243",
+   "authors": [
+    {
+     "name": "Jia Deng",
+     "family_name": "Deng",
+     "orcid": "0000-0001-9594-4554",
+     "position": 1
+    },
+    {
+     "name": "Wei Dong",
+     "family_name": "Dong",
+     "orcid": "0000-0003-3067-8720",
+     "position": 2
+    },
+    {
+     "name": "Richard Socher",
+     "family_name": "Socher",
+     "orcid": "0000-0002-3577-639X",
+     "position": 3
+    },
+    {
+     "name": "Li-Jia Li",
+     "family_name": "Li",
+     "orcid": "0000-0001-5850-7013",
+     "position": 4
+    },
+    {
+     "name": "Kai Li",
+     "family_name": "Li",
+     "orcid": "0000-0003-1560-0853",
+     "position": 5
+    },
+    {
+     "name": "Li Fei-Fei",
+     "family_name": "Fei-Fei",
+     "orcid": "0000-0002-7481-0810",
+     "position": 6
+    }
+   ],
+   "topics": [
+    "Advanced Image and Video Retrieval Techniques",
+    "Advanced Neural Network Applications",
+    "Image Retrieval and Classification Techniques"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W128019999",
+    "https://openalex.org/W1521539493",
+    "https://openalex.org/W1528789833",
+    "https://openalex.org/W1576445103",
+    "https://openalex.org/W1739260168"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2204.06125",
+   "title": "Hierarchical Text-Conditional Image Generation with CLIP Latents",
+   "abstract": "Contrastive models like CLIP have been shown to learn robust representations of images that capture both semantics and style. To leverage these representations for image generation, we propose a two-stage model: a prior that generates a CLIP image embedding given a text caption, and a decoder that generates an image conditioned on the image embedding. We show that explicitly generating image representations improves image diversity with minimal loss in photorealism and caption similarity. Our decoders conditioned on image representations can also produce variations of an image that preserve both its semantics and style, while varying the non-essential details absent from the image representation. Moreover, the joint embedding space of CLIP enables language-guided image manipulations in a zero-shot fashion. We use diffusion models for the decoder and experiment with both autoregressive and diffusion models for the prior, finding that the latter are computationally more efficient and produce higher-quality samples.",
+   "year": 2022,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2204.06125",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4224035735",
+   "authors": [
+    {
+     "name": "Ramesh, Aditya",
+     "family_name": "Aditya",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Prafulla Dhariwal",
+     "family_name": "Dhariwal",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Alex Nichol",
+     "family_name": "Nichol",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Casey Chu",
+     "family_name": "Chu",
+     "orcid": null,
+     "position": 4
+    },
+    {
+     "name": "Mark I-Cheng Chen",
+     "family_name": "Chen",
+     "orcid": "0000-0001-9369-5830",
+     "position": 5
+    }
+   ],
+   "topics": [
+    "Digital Media Forensic Detection",
+    "Generative Adversarial Networks and Image Synthesis",
+    "Multimodal Machine Learning Applications"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W2078807908",
+    "https://openalex.org/W2129069237",
+    "https://openalex.org/W2294798173",
+    "https://openalex.org/W2519536754",
+    "https://openalex.org/W2626778328",
+    "https://openalex.org/W2952122856",
+    "https://openalex.org/W2963799213",
+    "https://openalex.org/W2964121744",
+    "https://openalex.org/W3036167779",
+    "https://openalex.org/W3092442149",
+    "https://openalex.org/W3122887982",
+    "https://openalex.org/W3135367836",
+    "https://openalex.org/W3162926177",
+    "https://openalex.org/W4312933868"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.18653/v1/p17-1147",
+   "title": "TriviaQA: A Large Scale Distantly Supervised Challenge Dataset for Reading Comprehension",
+   "abstract": "We present TriviaQA, a challenging reading comprehension dataset containing over 650K question-answer-evidence triples. TriviaQA includes 95K question-answer pairs authored by trivia enthusiasts and independently gathered evidence documents, six per question on average, that provide high quality distant supervision for answering the questions. We show that, in comparison to other recently introduced large-scale datasets, TriviaQA (1) has relatively complex, compositional questions, (2) has considerable syntactic and lexical variability between questions and corresponding answer-evidence sentences, and (3) requires more cross sentence reasoning to find answers. We also present two baseline algorithms: a feature-based classifier and a state-of-the-art neural network, that performs well on SQuAD reading comprehension. Neither approach comes close to human performance (23% and 40% vs. 80%), suggesting that TriviaQA is a challenging testbed that is worth significant future study.",
+   "year": 2017,
+   "venue": "Proceedings of the conference - Association for Computational Linguistics. Meeting",
+   "volume": null,
+   "issue": null,
+   "pages": "1601-1611",
+   "open_access": true,
+   "oa_url": "https://www.aclweb.org/anthology/P17-1147.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2612431505",
+   "authors": [
+    {
+     "name": "Mandar Joshi",
+     "family_name": "Joshi",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Eunsol Choi",
+     "family_name": "Choi",
+     "orcid": "0000-0003-3607-9104",
+     "position": 2
+    },
+    {
+     "name": "Daniel S. Weld",
+     "family_name": "Weld",
+     "orcid": "0000-0002-3255-0109",
+     "position": 3
+    },
+    {
+     "name": "Luke Zettlemoyer",
+     "family_name": "Zettlemoyer",
+     "orcid": "0009-0008-8296-0764",
+     "position": 4
+    }
+   ],
+   "topics": [
+    "Information Retrieval and Search Behavior",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1514535095",
+    "https://openalex.org/W1544827683",
+    "https://openalex.org/W1604644367",
+    "https://openalex.org/W1934849960",
+    "https://openalex.org/W2028175314"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.18653/v1/2020.emnlp-main.550",
+   "title": "Dense Passage Retrieval for Open-Domain Question Answering",
+   "abstract": "Open-domain question answering relies on efficient passage retrieval to select candidate contexts, where traditional sparse vector space models, such as TF-IDF or BM25, are the de facto method. In this work, we show that retrieval can be practically implemented using dense representations alone, where embeddings are learned from a small number of questions and passages by a simple dual-encoder framework. When evaluated on a wide range of open-domain QA datasets, our dense retriever outperforms a strong Lucene-BM25 system greatly by 9%-19% absolute in terms of top-20 passage retrieval accuracy, and helps our end-to-end QA system establish new state-of-the-art on multiple open-domain QA benchmarks.",
+   "year": 2020,
+   "venue": "Conference on Empirical Methods in Natural Language Processing (EMNLP)",
+   "volume": null,
+   "issue": null,
+   "pages": "6769-6781",
+   "open_access": true,
+   "oa_url": "https://www.aclweb.org/anthology/2020.emnlp-main.550.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W3015883388",
+   "authors": [
+    {
+     "name": "Vladimir Karpukhin",
+     "family_name": "Karpukhin",
+     "orcid": null,
+     "position": 1
+    },
+    {
+     "name": "Barlas Oğuz",
+     "family_name": "Oğuz",
+     "orcid": null,
+     "position": 2
+    },
+    {
+     "name": "Sewon Min",
+     "family_name": "Min",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Patrick Lewis",
+     "family_name": "Lewis",
+     "orcid": "0000-0002-2192-9543",
+     "position": 4
+    },
+    {
+     "name": "Ledell Wu",
+     "family_name": "Wu",
+     "orcid": "0000-0002-3576-8920",
+     "position": 5
+    },
+    {
+     "name": "Sergey Edunov",
+     "family_name": "Edunov",
+     "orcid": null,
+     "position": 6
+    },
+    {
+     "name": "Danqi Chen",
+     "family_name": "Chen",
+     "orcid": "0000-0002-6226-6838",
+     "position": 7
+    },
+    {
+     "name": "Wen-tau Yih",
+     "family_name": "Yih",
+     "orcid": null,
+     "position": 8
+    }
+   ],
+   "topics": [
+    "Information Retrieval and Search Behavior",
+    "Multimodal Machine Learning Applications",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1599364940",
+    "https://openalex.org/W160318044",
+    "https://openalex.org/W1610356397",
+    "https://openalex.org/W1801866228",
+    "https://openalex.org/W1852777783",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2963341956",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W3098425262"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.2402.06196",
+   "title": "Large Language Models: A Survey",
+   "abstract": "Large Language Models (LLMs) have drawn a lot of attention due to their strong performance on a wide range of natural language tasks, since the release of ChatGPT in November 2022. LLMs' ability of general-purpose language understanding and generation is acquired by training billions of model's parameters on massive amounts of text data, as predicted by scaling laws \\cite{kaplan2020scaling,hoffmann2022training}. The research area of LLMs, while very recent, is evolving rapidly in many different ways. In this paper, we review some of the most prominent LLMs, including three popular LLM families (GPT, LLaMA, PaLM), and discuss their characteristics, contributions and limitations. We also give an overview of techniques developed to build, and augment LLMs. We then survey popular datasets prepared for LLM training, fine-tuning, and evaluation, review widely used LLM evaluation metrics, and compare the performance of several popular LLMs on a set of representative benchmarks. Finally, we conclude the paper by discussing open challenges and future research directions.",
+   "year": 2024,
+   "venue": "arXiv",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "https://arxiv.org/pdf/2402.06196",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W4391766565",
+   "authors": [
+    {
+     "name": "Shervin Minaee",
+     "family_name": "Minaee",
+     "orcid": "0000-0001-6689-9221",
+     "position": 1
+    },
+    {
+     "name": "Tomáš Mikolov",
+     "family_name": "Mikolov",
+     "orcid": "0000-0002-6938-5426",
+     "position": 2
+    },
+    {
+     "name": "Nikzad, Narjes",
+     "family_name": "Narjes",
+     "orcid": null,
+     "position": 3
+    },
+    {
+     "name": "Meysam Asgari-Chenaghlu",
+     "family_name": "Asgari-Chenaghlu",
+     "orcid": "0000-0002-7892-9675",
+     "position": 4
+    },
+    {
+     "name": "Richard Socher",
+     "family_name": "Socher",
+     "orcid": "0000-0002-3577-639X",
+     "position": 5
+    },
+    {
+     "name": "Xavier Amatriain",
+     "family_name": "Amatriain",
+     "orcid": null,
+     "position": 6
+    },
+    {
+     "name": "Jianfeng Gao",
+     "family_name": "Gao",
+     "orcid": "0000-0002-5702-6143",
+     "position": 7
+    }
+   ],
+   "topics": [
+    "Multimodal Machine Learning Applications",
+    "Natural Language Processing Techniques",
+    "Topic Modeling"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1579271636",
+    "https://openalex.org/W1810943226",
+    "https://openalex.org/W1895577753",
+    "https://openalex.org/W1931639407",
+    "https://openalex.org/W1965154800",
+    "https://openalex.org/W2612431505",
+    "https://openalex.org/W2896457183",
+    "https://openalex.org/W2965373594",
+    "https://openalex.org/W2981852735",
+    "https://openalex.org/W3027879771",
+    "https://openalex.org/W4384920109",
+    "https://openalex.org/W4389984066",
+    "https://openalex.org/W7133224126"
+   ],
+   "reference_dois": []
+  },
+  {
+   "doi": "10.48550/arxiv.1704.01212",
+   "title": "Neural Message Passing for Quantum Chemistry",
+   "abstract": "Supervised learning on molecules has incredible potential to be useful in chemistry, drug discovery, and materials science. Luckily, several promising and closely related neural network models invariant to molecular symmetries have already been described in the literature. These models learn a message passing algorithm and aggregation procedure to compute a function of their entire input graph. At this point, the next step is to find a particularly effective variant of this general approach and apply it to chemical prediction benchmarks until we either solve them or reach the limits of the approach. In this paper, we reformulate existing models into a single common framework we call Message Passing Neural Networks (MPNNs) and explore additional novel variations within this framework. Using MPNNs we demonstrate state of the art results on an important molecular property prediction benchmark; these results are strong enough that we believe future work should focus on datasets with larger molecules or more accurate ground truth labels.",
+   "year": 2017,
+   "venue": "International Conference on Machine Learning",
+   "volume": null,
+   "issue": null,
+   "pages": null,
+   "open_access": true,
+   "oa_url": "http://proceedings.mlr.press/v70/gilmer17a/gilmer17a.pdf",
+   "source_provider": "openalex",
+   "provider_id": "https://openalex.org/W2606780347",
+   "authors": [
+    {
+     "name": "Justin Gilmer",
+     "family_name": "Gilmer",
+     "orcid": "0009-0003-4813-7874",
+     "position": 1
+    },
+    {
+     "name": "Samuel S. Schoenholz",
+     "family_name": "Schoenholz",
+     "orcid": "0000-0003-1909-9226",
+     "position": 2
+    },
+    {
+     "name": "Patrick F. Riley",
+     "family_name": "Riley",
+     "orcid": "0000-0003-0797-0272",
+     "position": 3
+    },
+    {
+     "name": "Oriol Vinyals",
+     "family_name": "Vinyals",
+     "orcid": "0000-0001-7848-7283",
+     "position": 4
+    },
+    {
+     "name": "George E. Dahl",
+     "family_name": "Dahl",
+     "orcid": "0000-0002-0083-844X",
+     "position": 5
+    }
+   ],
+   "topics": [
+    "Advanced Chemical Physics Studies",
+    "Computational Drug Discovery Methods",
+    "Machine Learning in Materials Science"
+   ],
+   "reference_ids": [
+    "https://openalex.org/W1531674615",
+    "https://openalex.org/W1653517664",
+    "https://openalex.org/W1988037271",
+    "https://openalex.org/W2011327487",
+    "https://openalex.org/W2025444507",
+    "https://openalex.org/W2519887557",
+    "https://openalex.org/W2964121744"
+   ],
+   "reference_dois": []
+  }
+ ]
+}

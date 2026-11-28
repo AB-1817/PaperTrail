@@ -287,6 +287,8 @@ async def test_search_response_reports_index_models_and_totals(
     assert body["meta"]["total"] == 3 and len(body["data"]) == 2
     assert body["meta"]["models"]["reranker"] == "stub-reranker"
     assert {"id", "title", "authors", "topics", "score", "explanation"} <= set(body["data"][0])
+    # Every result names the providers its metadata came from.
+    assert all(r["source_providers"] for r in body["data"])
 
 
 async def test_an_unreachable_index_is_a_503_not_an_empty_result(api: AsyncClient) -> None:
@@ -336,13 +338,15 @@ async def test_health_reports_the_index_and_dead_lettered_rows(
     api: AsyncClient, db: AsyncSession, indexer: Indexer
 ) -> None:
     await indexer.prepare()
-    empty = (await api.get("/api/v1/health/ready")).json()
+    ready = await api.get("/api/v1/health/ready")
+    empty = ready.json()
 
     await persist_batch(db, [paper("W1")])
     await db.execute(text("UPDATE qdrant_indexing_queue SET status = 'failed', attempts = 5"))
     await db.commit()
     failed = (await api.get("/api/v1/health/ready")).json()
 
+    assert (ready.status_code, empty["checks"]["database"]) == (200, "ok")
     assert empty["checks"]["search_index"] == "empty"
     assert empty["checks"]["indexing_queue"] == "ok"
     assert failed["status"] == "degraded"

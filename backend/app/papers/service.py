@@ -127,21 +127,16 @@ async def list_papers(db: AsyncSession, page: int, per_page: int) -> PaperListRe
 
 
 async def get_references(db: AsyncSession, paper_id: str) -> list[dict[str, Any]]:
-    """Resolve paper_id (UUID or DOI) to its references."""
+    """References of a paper identified by database id or DOI. 404 if it is unknown."""
     try:
-        pid = uuid.UUID(paper_id)
-        return await repository.get_paper_references(db, pid)
+        found: uuid.UUID | None = uuid.UUID(paper_id)
     except ValueError:
-        logger.debug("paper_id_is_not_uuid", paper_id=paper_id)
-    except Exception as exc:
-        logger.warning("references_lookup_by_id_failed", paper_id=paper_id, error=str(exc))
-
-    try:
+        found = None
+    if found is None:
         paper = await repository.get_paper_by_doi(db, paper_id)
-        if paper:
-            pid = uuid.UUID(str(paper["id"]))
-            return await repository.get_paper_references(db, pid)
-    except Exception as exc:
-        logger.warning("references_lookup_by_doi_failed", paper_id=paper_id, error=str(exc))
-
-    return []
+        if paper is None:
+            raise HTTPException(status_code=404, detail="Paper not found")
+        found = uuid.UUID(str(paper["id"]))
+    elif await repository.get_paper_by_id(db, found) is None:
+        raise HTTPException(status_code=404, detail="Paper not found")
+    return await repository.get_paper_references(db, found)

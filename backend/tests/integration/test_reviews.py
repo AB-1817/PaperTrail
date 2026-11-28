@@ -17,6 +17,7 @@ from app.rag.llm_provider import LLMResponse, Message
 from app.rag.orchestrator import RagServices
 from app.rag.router import get_rag_services
 from app.reviews.matrix_builder import NOT_AVAILABLE
+from app.reviews.synthesis_generator import SECTION_TYPES
 from app.search.index import VectorIndex
 from tests.integration.factories import count, paper
 from tests.integration.search_support import Sessions, StubModelProvider, build_index
@@ -130,6 +131,25 @@ async def test_every_paper_is_represented_and_claims_are_checked(
     assert [c["grounded"] for c in data["claims"]] == [True, True, True, False]
     assert data["grounded_claim_fraction"] == 0.75
     assert await count(db, "evidence_citations") == 4
+
+
+async def test_all_nine_section_types_generate_for_three_papers(
+    db: AsyncSession, studio: dict[str, Any]
+) -> None:
+    client, url = studio["client"], studio["url"]
+    await add(studio, 0, 1, 2)
+
+    responses = [
+        await client.post(f"{url}/sections/{section}/generate") for section in SECTION_TYPES
+    ]
+    stored = (await client.get(f"{url}/sections")).json()["data"]
+
+    assert len(SECTION_TYPES) == 9
+    assert [r.status_code for r in responses] == [200] * 9
+    assert [s["section_type"] for s in stored] == SECTION_TYPES
+    # One stored evidence record for every claim, cited or not.
+    claims = sum(len(r.json()["data"]["claims"]) for r in responses)
+    assert claims == await count(db, "evidence_citations") > 0
 
 
 async def test_abstract_only_is_recalculated_on_every_generation(

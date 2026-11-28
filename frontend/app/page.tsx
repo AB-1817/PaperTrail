@@ -25,12 +25,12 @@ const CAPABILITIES = [
   {
     title: "Literature Review Studio",
     description:
-      "Generate structured syntheses across multiple papers with every claim linked to its source passage.",
+      "Generate syntheses across 2 to 20 papers. Each claim is checked against the passage it cites and marked when it fails.",
   },
   {
     title: "Evidence-Grounded RAG",
     description:
-      "Ask questions about research documents. Every answer cites the exact passage it came from.",
+      "Ask questions about the library. Answers show which sentences their cited passages support.",
   },
   {
     title: "Smart Recommendations",
@@ -40,7 +40,7 @@ const CAPABILITIES = [
   {
     title: "Evaluation Lab",
     description:
-      "Measure retrieval quality with Precision@K, nDCG and MRR on a human-judged benchmark.",
+      "Measure retrieval quality with Precision@K, nDCG, MRR and MAP on labelled benchmarks.",
   },
 ];
 
@@ -116,7 +116,7 @@ export default function HomePage() {
 
         {/* ── Data sources band ── */}
         <section className="max-w-4xl mx-auto px-6 py-16 text-center">
-          <p className="eyebrow text-ash mb-5">Real data from</p>
+          <p className="eyebrow text-ash mb-5">Metadata sources</p>
           <div className="flex flex-wrap justify-center gap-6 text-sm text-stone font-medium">
             {["OpenAlex", "Semantic Scholar", "arXiv", "Crossref", "Unpaywall"].map(
               (src) => (

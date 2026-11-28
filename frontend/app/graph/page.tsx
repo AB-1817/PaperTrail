@@ -1,112 +1,153 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { API_BASE_URL } from "@/lib/api/client";
-
-interface GraphNode {
-  id: string;
-  title: string;
-  year?: number;
-  open_access: boolean;
-  is_seed: boolean;
-}
-
-interface GraphEdge {
-  source: string;
-  target: string;
-  type: string;
-}
+import { Empty, ErrorBox, Loading, PageShellTitle } from "@/components/ui/States";
+import { ForceGraph } from "@/components/graph/ForceGraph";
+import { ApiError, graph, GraphData } from "@/lib/api/client";
 
 function GraphContent() {
-  const searchParams = useSearchParams();
-  const seed = searchParams.get("seed") || "";
-
-  const [nodes, setNodes] = useState<GraphNode[]>([]);
-  const [edges, setEdges] = useState<GraphEdge[]>([]);
-  const [selectedNode, setSelectedNode] = useState<GraphNode | null>(null);
+  const seed = useSearchParams().get("seed") || "";
+  const [data, setData] = useState<GraphData | null>(null);
+  const [selected, setSelected] = useState<string | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [loading, setLoading] = useState(false);
+  const [topics, setTopics] = useState<{ topic: string; count: number }[]>([]);
+  const [filters, setFilters] = useState({ year_from: "", year_to: "", topic: "" });
+  const [applied, setApplied] = useState("");
 
   useEffect(() => {
+    graph.topics().then((r) => setTopics(r.data ?? []));
+  }, []);
+
+  const load = useCallback(async () => {
     if (!seed) return;
     setLoading(true);
-    fetch(`${API_BASE_URL}/api/v1/graph/seed/${encodeURIComponent(seed)}`)
-      .then((res) => res.json())
-      .then((json) => {
-        if (json.data) {
-          setNodes(json.data.nodes || []);
-          setEdges(json.data.edges || []);
-          const sNode = json.data.nodes?.find((n: GraphNode) => n.is_seed);
-          if (sNode) setSelectedNode(sNode);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, [seed]);
+    const response = await graph.seed(seed, applied);
+    setError(response.error);
+    setData(response.data);
+    setSelected(response.data?.seed ?? null);
+    setLoading(false);
+  }, [seed, applied]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  function apply(e: React.FormEvent) {
+    e.preventDefault();
+    const params = new URLSearchParams();
+    Object.entries(filters).forEach(([key, value]) => value && params.set(key, value));
+    setApplied(params.toString());
+  }
+
+  async function expand(nodeId: string) {
+    if (!data) return;
+    const response = await graph.expand(
+      nodeId,
+      data.nodes.map((n) => n.id),
+      applied
+    );
+    if (response.error || !response.data) return setError(response.error);
+    const added = response.data;
+    const key = (e: { source: string; target: string; type: string }) =>
+      `${e.source}|${e.target}|${e.type}`;
+    const known = new Set(data.edges.map(key));
+    setData({
+      ...data,
+      nodes: [...data.nodes, ...added.nodes.filter((n) => !data.nodes.some((m) => m.id === n.id))],
+      edges: [...data.edges, ...added.edges.filter((e) => !known.has(key(e)))],
+    });
+  }
+
+  if (!seed) {
+    return (
+      <Empty title="No paper selected">
+        Open a paper from <Link href="/search">search</Link> and choose “Explore Citation Graph”.
+      </Empty>
+    );
+  }
+  const node = data?.nodes.find((n) => n.id === selected);
 
   return (
-    <div className="flex-1 card shadow-elevated min-h-[520px] flex flex-col overflow-hidden">
-      {loading ? (
-        <div className="flex-1 flex items-center justify-center text-xs text-ash">
-          Loading citation graph...
-        </div>
-      ) : nodes.length > 0 ? (
-        <div className="flex flex-col h-full">
-          <div className="text-xs text-ash mb-5">
-            Showing <span className="font-semibold text-ink">{nodes.length}</span> connected papers
-            and <span className="font-semibold text-ink">{edges.length}</span> verified citation edges.
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 flex-1">
-            {nodes.map((node) => (
-              <div
-                key={node.id}
-                onClick={() => setSelectedNode(node)}
-                className={`card text-xs cursor-pointer transition-all ${
-                  selectedNode?.id === node.id
-                    ? "border-primary shadow-card"
-                    : "hover:border-[#c4bdb2]"
-                }`}
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span
-                    className={`w-2 h-2 rounded-full flex-shrink-0 ${
-                      node.is_seed ? "bg-primary" : node.open_access ? "bg-olive" : "bg-ash"
-                    }`}
-                  />
-                  <span className="font-medium text-ink line-clamp-1">{node.title}</span>
-                </div>
-                <span className="text-[11px] text-ash">{node.year || "Unknown Year"}</span>
-              </div>
+    <>
+      <form onSubmit={apply} className="flex flex-wrap items-end gap-3 mb-4 text-xs text-stone">
+        {(["year_from", "year_to"] as const).map((name) => (
+          <label key={name}>
+            {name === "year_from" ? "From year" : "To year"}
+            <input
+              type="number"
+              min={1000}
+              max={2100}
+              className="input-field w-28 mt-1"
+              value={filters[name]}
+              onChange={(e) => setFilters({ ...filters, [name]: e.target.value })}
+            />
+          </label>
+        ))}
+        <label>
+          Topic
+          <select
+            className="input-field mt-1"
+            value={filters.topic}
+            onChange={(e) => setFilters({ ...filters, topic: e.target.value })}
+          >
+            <option value="">Any</option>
+            {topics.map((t) => (
+              <option key={t.topic} value={t.topic}>
+                {t.topic} ({t.count})
+              </option>
             ))}
-          </div>
-
-          {selectedNode && (
-            <div className="mt-6 pt-5 border-t border-hairline flex items-center justify-between">
+          </select>
+        </label>
+        <button type="submit" className="btn-outline text-xs px-4 py-2">
+          Apply filters
+        </button>
+      </form>
+      <ErrorBox error={error} />
+      {loading && <Loading label="Loading citation graph…" />}
+      {data && !loading && (
+        <div className="card">
+          <p className="text-xs text-ash mb-3" data-testid="graph-counts">
+            Cites {data.counts.cites} and is cited by {data.counts.cited_by} papers in the library.{" "}
+            {data.counts.references_outside_library} further references point outside it.
+          </p>
+          {data.isolated && (
+            <p role="status" className="text-xs text-stone mb-3">
+              No citation links to other papers in the library match these filters.
+            </p>
+          )}
+          <ForceGraph nodes={data.nodes} edges={data.edges} selected={selected} onSelect={setSelected} />
+          <p className="text-[11px] text-ash">
+            Blue: selected paper · green: open access · grey: other papers · gold: topics. Arrows
+            point from the citing paper to the cited one.
+          </p>
+          {node && (
+            <div className="mt-4 pt-4 border-t border-hairline flex flex-wrap justify-between gap-3">
               <div>
-                <h3 className="text-sm font-medium text-ink">{selectedNode.title}</h3>
-                <p className="text-xs text-ash mt-0.5">ID: {selectedNode.id}</p>
+                <h3 className="text-sm font-medium text-ink">{node.title}</h3>
+                <p className="text-xs text-ash">
+                  {node.type === "topic" ? "Topic" : (node.year ?? "Year unknown")}
+                </p>
               </div>
-              <a
-                href={`/papers/${encodeURIComponent(selectedNode.id)}`}
-                className="btn-secondary text-xs px-4 py-2"
-              >
-                Open Paper →
-              </a>
+              {node.type === "paper" && (
+                <div className="flex gap-3">
+                  <button className="btn-outline text-xs px-4 py-2" onClick={() => expand(node.id)}>
+                    Expand
+                  </button>
+                  <Link href={`/papers/${node.id}`} className="btn-primary text-xs px-4 py-2">
+                    Open paper
+                  </Link>
+                </div>
+              )}
             </div>
           )}
         </div>
-      ) : (
-        <div className="flex-1 flex flex-col items-center justify-center text-center py-16">
-          <p className="text-sm text-stone">No active paper seed selected for graph exploration.</p>
-          <p className="text-xs text-ash mt-2 max-w-xs leading-relaxed">
-            Search for any paper and click &ldquo;Explore Citation Graph&rdquo; to visualize its citation neighborhood.
-          </p>
-        </div>
       )}
-    </div>
+    </>
   );
 }
 
@@ -114,21 +155,11 @@ export default function GraphPage() {
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
       <SiteHeader />
-      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12 flex flex-col">
-        <div className="border-b border-hairline pb-6 mb-8">
-          <p className="eyebrow text-ash mb-2">Network Explorer</p>
-          <h1
-            className="text-4xl font-light text-ink"
-            style={{ fontFamily: "var(--font-fraunces), Fraunces, Georgia, serif" }}
-          >
-            Citation &amp; Relationship Graph
-          </h1>
-          <p className="text-xs text-ash mt-2">
-            Explore authentic citation networks and thematic connections between indexed papers.
-          </p>
-        </div>
-
-        <Suspense fallback={<div className="text-xs text-ash py-20 text-center">Loading graph...</div>}>
+      <main className="flex-1 max-w-6xl w-full mx-auto px-6 py-12">
+        <PageShellTitle eyebrow="Network Explorer" title="Citation Graph">
+          Citation links and shared topics among the papers in the library.
+        </PageShellTitle>
+        <Suspense fallback={<Loading label="Loading graph…" />}>
           <GraphContent />
         </Suspense>
       </main>

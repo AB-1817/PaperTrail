@@ -1,175 +1,90 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { createClient } from "@/lib/supabase/client";
-import { API_BASE_URL } from "@/lib/api/client";
-
-interface Review {
-  id: string;
-  title: string;
-  description?: string;
-  status: string;
-  paper_count: number;
-  created_at: string;
-}
+import { Empty, ErrorBox, Loading, PageShellTitle } from "@/components/ui/States";
+import { ApiError, Review, reviews as api } from "@/lib/api/client";
 
 export default function ReviewsPage() {
-  const [reviews, setReviews] = useState<Review[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [showModal, setShowModal] = useState(false);
+  const [reviews, setReviews] = useState<Review[] | null>(null);
+  const [error, setError] = useState<ApiError | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
 
-  async function loadReviews() {
-    try {
-      const supabase = createClient();
-      const { data } = await supabase.auth.getSession();
-      const token = data.session?.access_token;
-      if (!token) return;
+  const load = useCallback(async () => {
+    const response = await api.list();
+    setError(response.error);
+    setReviews(response.data);
+  }, []);
 
-      const res = await fetch(`${API_BASE_URL}/api/v1/reviews`, {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      const json = await res.json();
-      setReviews(json.data || []);
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  useEffect(() => { loadReviews(); }, []);
-
-  async function handleCreate(e: React.FormEvent) {
+  async function create(e: React.FormEvent) {
     e.preventDefault();
-    const supabase = createClient();
-    const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
-    if (!token) return;
-
-    await fetch(`${API_BASE_URL}/api/v1/reviews`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ title, description }),
-    });
-
-    setShowModal(false);
+    const response = await api.create(title.trim(), description.trim());
+    if (response.error) return setError(response.error);
     setTitle("");
     setDescription("");
-    loadReviews();
+    await load();
   }
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
       <SiteHeader />
       <main className="flex-1 max-w-5xl w-full mx-auto px-6 py-12">
-        {/* Header */}
-        <div className="flex items-start justify-between border-b border-hairline pb-6 mb-10">
-          <div>
-            <p className="eyebrow text-ash mb-2">Synthesis</p>
-            <h1
-              className="text-4xl font-light text-ink"
-              style={{ fontFamily: "var(--font-fraunces), Fraunces, Georgia, serif" }}
-            >
-              Literature Review Studio
-            </h1>
-            <p className="text-sm text-ash mt-2">
-              Synthesize cross-paper findings, methodologies, and comparisons with claim-level evidence citations.
-            </p>
-          </div>
-          <button onClick={() => setShowModal(true)} className="btn-primary text-xs mt-1">
-            + New Project
+        <PageShellTitle eyebrow="Synthesis" title="Literature Review Studio">
+          Generate sections from 2 to 20 papers, with every claim checked against its source.
+        </PageShellTitle>
+        <ErrorBox error={error} />
+        <form onSubmit={create} className="card mb-8 space-y-3">
+          <label className="block text-xs font-medium text-stone">
+            Project title
+            <input
+              className="input-field mt-1 w-full"
+              required
+              maxLength={255}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+            />
+          </label>
+          <label className="block text-xs font-medium text-stone">
+            Description
+            <textarea
+              className="input-field mt-1 w-full"
+              rows={2}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </label>
+          <button type="submit" disabled={!title.trim()} className="btn-primary text-xs">
+            Create project
           </button>
-        </div>
+        </form>
 
-        {loading ? (
-          <div className="text-center py-24 text-xs text-ash">Loading reviews...</div>
-        ) : reviews.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {reviews.map((rev) => (
-              <Link
-                key={rev.id}
-                href={`/reviews/${rev.id}`}
-                className="card-hover flex flex-col justify-between"
-              >
-                <div>
-                  <h3 className="text-base font-medium text-ink">{rev.title}</h3>
-                  {rev.description && (
-                    <p className="text-xs text-ash mt-1 line-clamp-2">{rev.description}</p>
-                  )}
-                </div>
-                <div className="mt-5 pt-4 border-t border-hairline flex items-center justify-between text-xs text-ash">
-                  <span>{rev.paper_count} papers</span>
-                  <span className="eyebrow text-[9px] px-2.5 py-1 rounded-full border border-hairline bg-canvas text-stone">
-                    {rev.status}
-                  </span>
-                </div>
-              </Link>
-            ))}
-          </div>
+        {reviews === null ? (
+          !error && <Loading label="Loading reviews…" />
+        ) : reviews.length === 0 ? (
+          <Empty title="No review projects yet" />
         ) : (
-          <div className="card shadow-elevated text-center py-16">
-            <h3 className="text-sm font-medium text-ink mb-1">No review projects yet</h3>
-            <p className="text-xs text-ash mt-1 mb-6">
-              Create a project to synthesize research across multiple papers.
-            </p>
-            <button onClick={() => setShowModal(true)} className="btn-primary">
-              Create Your First Review
-            </button>
-          </div>
-        )}
-
-        {/* Modal */}
-        {showModal && (
-          <div className="fixed inset-0 bg-ink-band/40 backdrop-blur-sm flex items-center justify-center p-4 z-50">
-            <div className="card shadow-elevated max-w-md w-full">
-              <h2
-                className="text-2xl font-light text-ink mb-6"
-                style={{ fontFamily: "var(--font-fraunces), Fraunces, Georgia, serif" }}
-              >
-                New Literature Review
-              </h2>
-              <form onSubmit={handleCreate} className="space-y-5">
-                <div>
-                  <label className="block text-xs font-medium text-stone mb-1.5">Project Title</label>
-                  <input
-                    type="text"
-                    required
-                    value={title}
-                    onChange={(e) => setTitle(e.target.value)}
-                    placeholder="e.g. Hallucination Mitigation in RAG"
-                    className="input-field"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-medium text-stone mb-1.5">Description</label>
-                  <textarea
-                    rows={3}
-                    value={description}
-                    onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Brief description of the research scope"
-                    className="input-field resize-none"
-                  />
-                </div>
-                <div className="flex justify-end gap-3 pt-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowModal(false)}
-                    className="btn-outline text-xs px-4 py-2"
-                  >
-                    Cancel
-                  </button>
-                  <button type="submit" className="btn-primary text-xs px-5 py-2">
-                    Create Project
-                  </button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <ul className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {reviews.map((review) => (
+              <li key={review.id}>
+                <Link href={`/reviews/${review.id}`} className="card-hover block h-full">
+                  <h3 className="text-base font-medium text-ink">{review.title}</h3>
+                  {review.description && (
+                    <p className="text-xs text-ash mt-1 line-clamp-2">{review.description}</p>
+                  )}
+                  <p className="mt-4 text-xs text-ash">
+                    {review.paper_count} papers · {review.status}
+                  </p>
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </main>
       <SiteFooter />

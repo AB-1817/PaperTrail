@@ -66,6 +66,10 @@ async def load_papers(db: AsyncSession, ids: list[str]) -> dict[str, dict[str, A
                     SELECT DISTINCT t.topic FROM paper_topics t
                     WHERE t.paper_id = p.id ORDER BY t.topic
                 ) AS topics,
+                ARRAY(
+                    SELECT DISTINCT s.provider FROM paper_sources s
+                    WHERE s.paper_id = p.id ORDER BY s.provider
+                ) AS source_providers,
                 (SELECT count(*) FROM paper_references r WHERE r.cited_paper_id = p.id)
                     AS citations_in_library
             FROM papers p
@@ -81,6 +85,7 @@ async def load_papers(db: AsyncSession, ids: list[str]) -> dict[str, dict[str, A
         if isinstance(paper["authors"], str):
             paper["authors"] = json.loads(paper["authors"])
         paper["topics"] = list(paper["topics"])
+        paper["source_providers"] = list(paper["source_providers"])
         papers[paper["id"]] = paper
     return papers
 

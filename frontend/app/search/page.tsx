@@ -2,20 +2,31 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SearchBar } from "@/components/search/SearchBar";
+import { SearchFilters, SearchParams } from "@/components/search/SearchFilters";
 import { SearchResultCard } from "@/components/papers/SearchResultCard";
 import { searchPapers, Paper, ResponseMeta } from "@/lib/api/client";
 
 interface SearchPageProps {
-  searchParams: Promise<{ q?: string; page?: string; strategy?: string }>;
+  searchParams: Promise<SearchParams>;
 }
 
-function pageHref(q: string, strategy: string, page: number): string {
-  const params = new URLSearchParams({ q, strategy, page: String(page) });
-  return `/search?${params.toString()}`;
+function pageHref(params: SearchParams, page: number): string {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
+  query.set("page", String(page));
+  return `/search?${query.toString()}`;
+}
+
+function year(value: string | undefined): number | undefined {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && parsed > 0 ? parsed : undefined;
 }
 
 export default async function SearchPage({ searchParams }: SearchPageProps) {
-  const { q = "", page = "1", strategy = "hybrid_rrf" } = await searchParams;
+  const params = await searchParams;
+  const { q = "", page = "1", strategy = "hybrid_rrf", source } = params;
   const pageNum = Math.max(parseInt(page, 10) || 1, 1);
 
   let papers: Paper[] = [];
@@ -23,7 +34,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   let errorMsg: string | null = null;
 
   if (q.trim()) {
-    const res = await searchPapers(q, pageNum, strategy);
+    const res = await searchPapers(q, pageNum, strategy, {
+      year_from: year(params.year_from),
+      year_to: year(params.year_to),
+      open_access: params.open_access === "true" ? true : undefined,
+      source_providers: source ? [source] : undefined,
+    });
     if (res.error) {
       errorMsg = res.error.message;
     } else {
@@ -45,19 +61,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           <SearchBar initialQuery={q} />
         </div>
 
+        {q.trim() && <SearchFilters key={JSON.stringify(params)} params={params} />}
+
         {meta && !indexEmpty && (
-          <div className="flex items-center justify-between border-b border-hairline pb-3 mb-6 text-xs text-ash">
-            <span>
-              <span className="font-semibold text-ink">{total}</span> ranked results for &ldquo;{q}&rdquo;
-              {" "}from {meta.index_status?.indexed_papers ?? 0} indexed papers
-            </span>
-            <div className="flex items-center gap-2">
-              <span className="text-mute">Strategy:</span>
-              <span className="font-mono bg-canvas px-2 py-0.5 rounded-sm border border-hairline text-stone">
-                {strategy}
-              </span>
-            </div>
-          </div>
+          <p className="border-b border-hairline pb-3 mb-6 text-xs text-ash">
+            <span className="font-semibold text-ink">{total}</span> ranked results for &ldquo;{q}&rdquo;
+            {" "}from {meta.index_status?.indexed_papers ?? 0} indexed papers
+          </p>
         )}
 
         {errorMsg && (
@@ -109,7 +119,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             className="flex items-center justify-center gap-4 mt-8 text-xs text-ash"
           >
             {pageNum > 1 && (
-              <Link href={pageHref(q, strategy, pageNum - 1)} className="text-primary hover:underline">
+              <Link href={pageHref(params, pageNum - 1)} className="text-primary hover:underline">
                 Previous
               </Link>
             )}
@@ -117,7 +127,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               Page {pageNum} of {pageCount}
             </span>
             {pageNum < pageCount && (
-              <Link href={pageHref(q, strategy, pageNum + 1)} className="text-primary hover:underline">
+              <Link href={pageHref(params, pageNum + 1)} className="text-primary hover:underline">
                 Next
               </Link>
             )}

@@ -24,7 +24,7 @@ async def list_papers(
 
 
 # References sub-route -- must be before the :path catch-all
-@router.get("/{paper_id}/references")
+@router.get("/{paper_id:path}/references")
 async def get_paper_references(
     paper_id: str,
     db: AsyncSession = Depends(get_db),

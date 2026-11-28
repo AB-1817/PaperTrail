@@ -52,3 +52,7 @@ logs/
 # Model cache (large binary files)
 .fastembed_cache/
 models/
+
+# Browser tests
+frontend/test-results/
+frontend/playwright-report/

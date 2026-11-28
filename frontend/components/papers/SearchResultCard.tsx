@@ -3,14 +3,16 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Paper } from "@/lib/api/client";
+import { PaperActions } from "@/components/workspace/PaperActions";
 
 export function SearchResultCard({ paper }: { paper: Paper }) {
   const [abstractExpanded, setAbstractExpanded] = useState(false);
-  const paperHref = `/papers/${encodeURIComponent(paper.doi || paper.id)}`;
+  const [organizing, setOrganizing] = useState(false);
+  const paperHref = `/papers/${paper.id}`;
   const isLong = (paper.abstract?.length ?? 0) > 240;
 
   return (
-    <div className="card-hover">
+    <div className="card-hover" data-testid="search-result">
       <div className="flex items-start justify-between gap-4">
         <div className="flex-1 min-w-0">
           <Link
@@ -57,13 +59,27 @@ export function SearchResultCard({ paper }: { paper: Paper }) {
             </>
           )}
         </div>
-        <Link
-          href={`${paperHref}#rag`}
-          className="text-[11px] text-primary hover:underline whitespace-nowrap"
-        >
-          Ask Research Assistant →
-        </Link>
+        <div className="flex items-center gap-3">
+          {paper.source_providers && paper.source_providers.length > 0 && (
+            <span className="text-[11px] text-mute">
+              Source: {paper.source_providers.join(", ")}
+            </span>
+          )}
+          <button
+            type="button"
+            aria-expanded={organizing}
+            onClick={() => setOrganizing((v) => !v)}
+            className="text-[11px] text-primary hover:underline whitespace-nowrap"
+          >
+            {organizing ? "Close" : "Save or organize"}
+          </button>
+        </div>
       </div>
+      {organizing && (
+        <div className="mt-3 pt-3 border-t border-hairline">
+          <PaperActions paperId={paper.id} />
+        </div>
+      )}
     </div>
   );
 }

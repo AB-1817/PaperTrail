@@ -30,12 +30,19 @@ class CollectionAddPaper(BaseModel):
     paper_id: uuid.UUID
 
 
+class TagSummary(BaseModel):
+    id: uuid.UUID
+    name: str
+
+
 class SavedPaperResponse(BaseModel):
     id: uuid.UUID
     paper_id: uuid.UUID
     saved_at: datetime
     paper_title: str | None = None
     paper_year: int | None = None
+    status: str | None = None
+    tags: list[TagSummary] = []
 
 
 class NoteCreate(BaseModel):
@@ -53,10 +60,11 @@ class NoteResponse(BaseModel):
     content: str
     created_at: datetime
     updated_at: datetime
+    paper_title: str | None = None
 
 
 class TagCreate(BaseModel):
-    name: str = Field(..., min_length=1, max_length=50)
+    name: str = Field(..., min_length=1, max_length=50, pattern=r"\S")
 
 
 class TagResponse(BaseModel):

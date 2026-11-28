@@ -1,5 +1,58 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 8 (workspace and website) — 28 November 2026
+
+### Changed
+- Workspace API: tags, note editing, 409 for a duplicate name, 403 for another user's items,
+  the papers of a collection, a summary and the state of one paper.
+- Website: the workspace, question, recommendation, review, graph and evaluation pages show
+  stored data; papers can be saved, collected, tagged and annotated; typed API client; loading,
+  error and empty states; sign out.
+- The search page has strategy, year, source and open-access controls. The API supported
+  filters, but the page had none.
+- A paper's references can be listed by DOI, and an unknown paper is a 404, not an empty list.
+- Browser tests (`python e2e/stack.py`): the ten workflows of PAPERTRAIL.md 14.3 and a
+  question, on a throwaway PostgreSQL, Qdrant, Supabase Auth, API, worker and built website.
+  The language model and file storage are stand-ins.
+
+### Fault found by the browser tests (from Phase 5), fixed
+The checking model was given up to 220 words around a quote. It then rejected sentences copied
+from the passage, so true claims in answers and reviews were marked unverified. It now judges
+the quoted sentences first, and the surrounding passage only if they leave the question open.
+The Phase 5 tests used short passages and a stand-in model, so they did not show this.
+
+Measured with `python -m app.evaluation.citation_probe ../e2e/fixtures/papers.json` (30 public
+abstracts, real model `cross-encoder/nli-deberta-v3-small`), counting claims judged supported:
+```
+claims                                  count   passage only   quoted sentences first
+sentence copied from the abstract         185       2  (1.1%)          185 (100.0%)
+sentence from another paper               185       2  (1.1%)            3   (1.6%)
+copied sentence, first number changed      27       0  (0.0%)            1   (3.7%)
+```
+The new rule also accepts wrong claims a little more often. The three accepted sentences from
+other papers were general ones ("This survey aims to ...") cited to papers on similar topics;
+the accepted alteration changed a year inside a reference. Copied sentences are the easiest
+case: how often a correctly reworded claim is accepted has not been measured.
+
+### Recorded runs
+```
+ruff check, ruff format --check : clean (166 files)
+mypy app                        : no issues in 112 source files
+pytest tests (CI=1)             : 351 passed
+npm run type-check, lint        : no errors
+python e2e/stack.py             : npm ci (382 packages), next build completed, 11 passed
+```
+Three earlier browser runs failed: a test matched a second paper whose title contains the
+first one's; the fault above; and sign-up exceeding the sign-in server's 10 s limit on an
+overloaded laptop (raised to 60 s in the test stack).
+
+### Not done or not verified
+- The browser run uses a stand-in language model and file storage, the smaller reranker and the
+  quantized checking model.
+- The citation graph page has no browser test, and the website has no page for submitting a PDF.
+- The sign-in session is in cookies that page scripts can read; the specification asks for
+  httpOnly cookies, which `@supabase/ssr` does not provide here.
+
 ## Audit remediation, Phase 7 (evaluation) — 28 November 2026
 
 ### Changed

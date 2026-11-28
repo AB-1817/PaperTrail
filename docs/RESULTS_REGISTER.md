@@ -61,3 +61,7 @@ The two top-10 lists share 64.5% of their documents on average. The tokenizers d
 Indexing the 5,183 abstracts took 5,501 s (about 0.9 per second). The laptop was heavily loaded
 during this run (browser tests, a harvester and other containers, under 1 GB of memory free), so
 latency and indexing speed are pessimistic. Ranking scores do not depend on load.
+
+## Answer checking: the support model — 28 November 2026
+
+See the Phase 8 entry in [CHANGES.md](../CHANGES.md).
