@@ -65,7 +65,7 @@ class OllamaProvider:
                 data = resp.json()
         except Exception as exc:
             raise AppError(
-                status_code=503, code="LLM_NOT_CONFIGURED", message=f"Ollama unreachable: {exc}"
+                status_code=503, code="LLM_UNAVAILABLE", message=f"Ollama unreachable: {exc}"
             ) from exc
 
         return LLMResponse(
@@ -106,7 +106,7 @@ class OpenAIProvider:
                 data = response.json()
         except Exception as exc:
             raise AppError(
-                status_code=503, code="LLM_NOT_CONFIGURED", message=f"OpenAI error: {exc}"
+                status_code=503, code="LLM_UNAVAILABLE", message=f"OpenAI error: {exc}"
             ) from exc
 
         choice = data["choices"][0]
@@ -159,7 +159,7 @@ class AnthropicProvider:
                 data = response.json()
         except Exception as exc:
             raise AppError(
-                status_code=503, code="LLM_NOT_CONFIGURED", message=f"Anthropic error: {exc}"
+                status_code=503, code="LLM_UNAVAILABLE", message=f"Anthropic error: {exc}"
             ) from exc
 
         content = "".join(
@@ -245,7 +245,7 @@ class OpenAICompatProvider:
         except Exception as exc:
             raise AppError(
                 status_code=503,
-                code="LLM_NOT_CONFIGURED",
+                code="LLM_UNAVAILABLE",
                 message=f"{self.provider_name} error: {exc}",
             ) from exc
 

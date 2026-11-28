@@ -1,5 +1,43 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 5 (question answering) — 28 November 2026
+
+### Changed
+- Evidence comes from hybrid search over `document_chunks_v1`, plus abstracts of papers with no
+  readable full text, labelled as such; the top candidates are reranked. Another user's upload
+  is excluded in the index filter and again in SQL.
+- Passages containing instruction-like text are left out and counted; citation markers inside
+  passage text are neutralized; instruction-like output is discarded (HTTP 502).
+- Every factual sentence is a claim; a sentence without a citation counts against the fraction.
+- Layer 1: passage exists, paper exists, was retrieved, the quoted words are in it, page matches.
+  Layer 2: `cross-encoder/nli-deberta-v3-small` (pinned revision) with ONNX Runtime. If it cannot
+  load, nothing is marked grounded and the response is flagged. The LLM-judge validator is gone.
+- Claims and verdicts are stored in `evidence_citations`; each answer has a `rag_traces` row.
+  Browser inserts into `evidence_citations` are no longer allowed.
+
+### Recorded runs
+```
+ruff check, ruff format --check, mypy app : clean
+pytest -q                                 : 299 passed
+```
+Real run on arXiv 1706.03762 (GROBID, real BGE embeddings and reranker, real NLI model).
+**No language model was called**: eight claims were written by hand with quotes from the paper.
+```
+indexed 22 chunks in 13.1 s; reranker and NLI ready in 58.0 s (includes download)
+latency: retrieval and rerank of 22 passages 16.3 s, validation 1.9 s
+verdicts as expected: 6/8
+  false claim judged "unrelated" instead of "contradicted" : 1 (six vs twelve layers)
+  true claim judged "contradicted"                         : 1 ("The authors used the Adam optimizer")
+  false or unrelated claims accepted as supported          : 0
+```
+
+### Not done or not verified
+- No run with a real language model, so how often a model produces usable quotes is unknown.
+- Eight hand-written claims are not a measurement of validator accuracy (see Phase 7).
+- Reranking 100 candidates (the specified number, `RAG_CANDIDATES`) takes over a minute on
+  this CPU with `bge-reranker-base`.
+- The injection patterns are a heuristic list and can be evaded.
+
 ## Audit remediation, Phase 4 (documents) — 28 November 2026
 
 ### Changed

@@ -92,6 +92,15 @@ class Settings(BaseSettings):
     fastembed_cache_dir: str = ""
     grobid_url: str = "http://localhost:8070"
 
+    # ── Answering and citation validation ────────────────────────────────────
+    nli_model: str = "cross-encoder/nli-deberta-v3-small"
+    nli_revision: str = "fa2804872c3b4bd748f38c0185cc85775361e735"  # pinned
+    nli_onnx_file: str = "onnx/model.onnx"
+    rag_candidates: int = Field(default=100, ge=10, le=200)  # passages reranked
+    rag_context_passages: int = Field(default=10, ge=1, le=30)
+    rag_context_tokens: int = Field(default=6000, ge=500)
+    rag_grounding_threshold: float = Field(default=0.6, ge=0.0, le=1.0)
+
     # ── Security ─────────────────────────────────────────────────────────────
     allowed_origins: str = "http://localhost:3000"
     pdf_fetch_allowed_domains: str = "arxiv.org,export.arxiv.org,europepmc.org"

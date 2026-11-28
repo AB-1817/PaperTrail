@@ -7,6 +7,7 @@ model: callers fail visibly instead of ranking with something else.
 from __future__ import annotations
 
 import hashlib
+import json
 import math
 import threading
 from dataclasses import dataclass
@@ -142,6 +143,61 @@ class FastEmbedReranker:
         return [float(score) for score in self._model.rerank(query, texts)]
 
 
+class NLIModel(Protocol):
+    model_id: str
+
+    def scores(self, premise: str, hypothesis: str) -> dict[str, float]:
+        """Probabilities for "entailment", "neutral" and "contradiction"."""
+        ...
+
+
+class OnnxNLI:
+    """A natural-language-inference cross-encoder, run with ONNX Runtime."""
+
+    def __init__(self, settings: Settings) -> None:
+        import onnxruntime
+        from huggingface_hub import hf_hub_download
+        from tokenizers import Tokenizer
+
+        def fetch(name: str) -> str:
+            return str(
+                hf_hub_download(
+                    settings.nli_model,
+                    name,
+                    revision=settings.nli_revision,
+                    cache_dir=model_cache_dir(settings),
+                )
+            )
+
+        config = json.loads(Path(fetch("config.json")).read_text(encoding="utf-8"))
+        self._labels = [config["id2label"][str(i)].lower() for i in range(3)]
+        if sorted(self._labels) != ["contradiction", "entailment", "neutral"]:
+            raise ValueError(f"unexpected labels {self._labels}")
+        self._tokenizer = Tokenizer.from_file(fetch("tokenizer.json"))
+        # The passage is shortened if needed; the claim is kept whole.
+        self._tokenizer.enable_truncation(max_length=512, strategy="only_first")
+        self._session = onnxruntime.InferenceSession(
+            fetch(settings.nli_onnx_file), providers=["CPUExecutionProvider"]
+        )
+        self._inputs = [item.name for item in self._session.get_inputs()]
+        self.model_id = f"{settings.nli_model}@{settings.nli_revision[:8]}"
+
+    def scores(self, premise: str, hypothesis: str) -> dict[str, float]:
+        import numpy
+
+        encoded = self._tokenizer.encode(premise, hypothesis)
+        values = {
+            "input_ids": encoded.ids,
+            "attention_mask": encoded.attention_mask,
+            "token_type_ids": encoded.type_ids,
+        }
+        feeds = {name: numpy.array([values[name]], dtype=numpy.int64) for name in self._inputs}
+        logits = self._session.run(None, feeds)[0][0]
+        shifted = numpy.exp(logits - logits.max())
+        probabilities = shifted / shifted.sum()
+        return {label: float(p) for label, p in zip(self._labels, probabilities, strict=True)}
+
+
 class ModelProvider:
     """Loads each model once, on first use. Safe to call from worker threads."""
 
@@ -191,6 +247,10 @@ class ModelProvider:
         model: Reranker = self._load(
             "reranker", self.settings.reranker_model, lambda: FastEmbedReranker(self.settings)
         )
+        return model
+
+    def nli(self) -> NLIModel:
+        model: NLIModel = self._load("nli", self.settings.nli_model, lambda: OnnxNLI(self.settings))
         return model
 
 
