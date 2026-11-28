@@ -1,5 +1,38 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Live setup updated — 28 and 29 November 2026
+
+### Online database
+Migrations `20261128000004` to `8` were applied in one transaction, after a backup and a
+rehearsal on a restored copy of that backup.
+```
+backup restored with every table's row count intact
+online change identical to the rehearsal : 6 schema items removed, 74 added
+removed : 3 browser write policies, NOT NULL on 3 evidence_citations columns
+rows in existing tables : unchanged (3,072 papers)
+```
+
+### Worker and search index
+`EMBEDDING_BACKEND` was set to `fastembed` and the worker restarted on the current code, with
+the contact addresses blank.
+```
+indexed with BAAI/bge-base-en-v1.5 : 3,072 of 3,072 papers in about 81 minutes
+worker warnings and errors         : 0
+one hybrid search, online library  : 0.6 s once the models were loaded, relevant titles first
+```
+
+### Local database
+10 pending migrations applied after a backup: 13 recorded, 111 papers unchanged, row level
+security on every public table. `scripts/run_local.py` starts the backend against it. The
+website's home, search (20 results) and sign-in pages loaded; a new local account was accepted
+by `/auth/me`.
+
+### Real language model: still no answer
+One question was sent to the configured Groq model `llama-3.1-8b-instant`. Groq returned 404.
+Groq's [deprecation page](https://console.groq.com/docs/deprecations) lists that model as
+retired on 16 August 2026 and names `openai/gpt-oss-20b` instead. The retired name is also the
+default in `app/core/config.py`.
+
 ## Audit remediation, Phase 10 (documentation and release) — 28 November 2026
 
 ### Changed

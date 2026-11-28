@@ -254,7 +254,7 @@ Test names refer to [backend/tests](backend/tests/); "browser N" is workflow N i
 | Filters restrict results | Met | `test_filters_are_applied_inside_the_index` |
 | Page 2 does not repeat page 1 | Met | `test_the_second_page_continues_where_the_first_ended` |
 | Evaluation Lab shows real metric values | Met | browser 9 |
-| Index count matches the database | Met | `test_reconciliation_queues_what_the_index_is_missing`; recorded run on a copy. Not yet on the online database |
+| Index count matches the database | Met | `test_reconciliation_queues_what_the_index_is_missing`; 3,072 of 3,072 on the online database (CHANGES.md, live setup) |
 | Benchmark of 20 manually judged queries | Not done | A public benchmark (BEIR SciFact) is used instead |
 
 ### Phase 4: workspace
@@ -337,6 +337,8 @@ These test the API. The graph page has no browser test.
 ## Known limits
 
 - No answer or review has been produced by a real language model.
+- The default Groq model, `llama-3.1-8b-instant`, has been retired by Groq. Set `GROQ_MODEL`
+  to a current one.
 - The support check makes mistakes. In a test on 30 abstracts it accepted 3 of 185 sentences
   taken from other papers and 1 of 27 sentences with a changed number. How often it accepts a
   correctly reworded claim has not been measured.
