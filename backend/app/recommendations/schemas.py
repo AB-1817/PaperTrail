@@ -2,26 +2,11 @@ from __future__ import annotations
 
 import uuid
 
-from pydantic import BaseModel
-
-
-class ExplanationDetail(BaseModel):
-    primary_reason: str
-    details: list[str]
-    component_scores: dict[str, float]
-
-
-class RecommendationItem(BaseModel):
-    paper_id: uuid.UUID
-    title: str
-    year: int | None = None
-    venue: str | None = None
-    open_access: bool = False
-    score: float
-    explanation: ExplanationDetail
+from pydantic import BaseModel, Field
 
 
 class EventCreate(BaseModel):
     paper_id: uuid.UUID
-    event_type: str
-    source: str | None = None
+    # The values the database accepts.
+    event_type: str = Field(..., pattern="^(view|save|dismiss|click|not_relevant)$")
+    source: str | None = Field(default=None, max_length=100)

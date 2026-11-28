@@ -180,6 +180,7 @@ async def store_evidence(
                     "semantic": semantic["semantic_valid"] if semantic else None,
                     "score": semantic["entailment_score"] if semantic else None,
                     "note": citation.note if citation else "uncited claim",
+                    "grounded": claim.grounded,
                 }
             )
     if not rows:
@@ -190,12 +191,13 @@ async def store_evidence(
             INSERT INTO evidence_citations (
                 id, section_id, trace_id, claim_index, claim_text, chunk_id, paper_id,
                 passage, page_number, section_ref, evidence_source, structural_valid,
-                semantic_valid, semantic_score, validation_note, validated_at
+                semantic_valid, semantic_score, validation_note, validated_at,
+                claim_grounded
             )
             VALUES (
                 gen_random_uuid(), :section_id, :trace_id, :claim_index, :claim_text,
                 :chunk_id, :paper_id, :passage, :page_number, :section_ref, :source,
-                :structural, :semantic, :score, :note, now()
+                :structural, :semantic, :score, :note, now(), :grounded
             )
             """
         ),

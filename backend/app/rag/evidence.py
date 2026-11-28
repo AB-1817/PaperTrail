@@ -16,7 +16,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.documents.access import PUBLIC_ACCESS_TYPES, VISIBLE_DOCUMENT_SQL
-from app.embeddings.models import ModelProvider
+from app.embeddings.models import ModelProvider, SparseValues
 from app.search.hybrid_fusion import rrf_fuse
 from app.search.index import ABSTRACTS, CHUNKS, VectorIndex
 from app.search.retrieval import RRF_K
@@ -69,21 +69,30 @@ def _paper_filter(paper_ids: list[str] | None) -> models.Filter | None:
     )
 
 
+@dataclass(frozen=True)
+class _Query:
+    dense: list[float]
+    sparse: SparseValues
+
+
+async def _encode(provider: ModelProvider, question: str) -> _Query:
+    dense = await asyncio.to_thread(lambda: provider.dense().query(question))
+    sparse = await asyncio.to_thread(lambda: provider.sparse().query(question))
+    return _Query(dense, sparse)
+
+
 async def _hybrid_ids(
     index: VectorIndex,
-    provider: ModelProvider,
     base: str,
-    question: str,
+    query: _Query,
     query_filter: models.Filter | None,
     limit: int,
 ) -> list[str]:
     if not await index.count(base):
         return []
-    dense = await asyncio.to_thread(lambda: provider.dense().query(question))
-    sparse = await asyncio.to_thread(lambda: provider.sparse().query(question))
     by_meaning, by_terms = await asyncio.gather(
-        index.dense_search(base, dense, query_filter, limit),
-        index.sparse_search(base, sparse, query_filter, limit),
+        index.dense_search(base, query.dense, query_filter, limit),
+        index.sparse_search(base, query.sparse, query_filter, limit),
     )
     fused = rrf_fuse([[i for i, _ in by_terms], [i for i, _ in by_meaning]], k=RRF_K)
     return [item for item, _ in fused[:limit]]
@@ -167,13 +176,10 @@ async def retrieve_evidence(
 ) -> Retrieval:
     scope = [str(p) for p in paper_ids] if paper_ids else None
     user = str(user_id)
-    chunk_ids = await _hybrid_ids(
-        index, provider, CHUNKS, question, _chunk_filter(scope, user), candidates
-    )
+    query = await _encode(provider, question)
+    chunk_ids = await _hybrid_ids(index, CHUNKS, query, _chunk_filter(scope, user), candidates)
     chunks = await load_chunks(db, chunk_ids, user)
-    paper_hits = await _hybrid_ids(
-        index, provider, ABSTRACTS, question, _paper_filter(scope), candidates
-    )
+    paper_hits = await _hybrid_ids(index, ABSTRACTS, query, _paper_filter(scope), candidates)
     covered = await _papers_with_full_text(db, paper_hits, user)
     abstracts = await load_abstracts(db, [p for p in paper_hits if p not in covered])
 
@@ -193,3 +199,49 @@ async def retrieve_evidence(
     )
     order = sorted(range(len(merged)), key=lambda i: (-scores[i], i))
     return Retrieval(retrieved=merged, selected=[merged[i] for i in order[:top]])
+
+
+async def retrieve_balanced(
+    db: AsyncSession,
+    index: VectorIndex,
+    provider: ModelProvider,
+    question: str,
+    paper_ids: list[uuid.UUID],
+    user_id: uuid.UUID,
+    *,
+    candidates_per_paper: int,
+    selected_per_paper: int,
+) -> Retrieval:
+    """Evidence from every paper: its best chunks, or its abstract without full text.
+
+    `selected` lists the best passage of each paper first, then the second best.
+    """
+    user = str(user_id)
+    query = await _encode(provider, question)
+    per_paper: list[list[Evidence]] = []
+    for paper_id in (str(p) for p in paper_ids):
+        ids = await _hybrid_ids(
+            index, CHUNKS, query, _chunk_filter([paper_id], user), candidates_per_paper
+        )
+        chunks = await load_chunks(db, ids, user)
+        found = [chunks[i] for i in ids if i in chunks]
+        if not found:
+            found = list((await load_abstracts(db, [paper_id])).values())
+        if found:
+            per_paper.append(found)
+    retrieved = [item for items in per_paper for item in items]
+    if not retrieved:
+        return Retrieval()
+
+    scores = await asyncio.to_thread(
+        lambda: provider.reranker().score(
+            question, [f"{e.paper_title}\n{e.text}" for e in retrieved]
+        )
+    )
+    score_of = {item.id: score for item, score in zip(retrieved, scores, strict=True)}
+    ranked = [sorted(items, key=lambda e: -score_of[e.id]) for items in per_paper]
+    selected: list[Evidence] = []
+    for position in range(selected_per_paper):
+        tier = [items[position] for items in ranked if position < len(items)]
+        selected += sorted(tier, key=lambda e: -score_of[e.id])
+    return Retrieval(retrieved=retrieved, selected=selected)

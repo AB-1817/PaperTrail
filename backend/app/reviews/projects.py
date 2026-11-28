@@ -8,6 +8,9 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import affected_rows
 
+MIN_PAPERS = 2
+MAX_PAPERS = 20
+
 
 async def create_review(
     db: AsyncSession, user_id: uuid.UUID, title: str, description: str | None
@@ -23,23 +26,24 @@ async def create_review(
         {"id": rid, "uid": str(user_id), "title": title, "desc": description},
     )
     await db.commit()
-    return await get_review(db, uuid.UUID(rid), user_id)  # type: ignore
+    created = await get_review(db, uuid.UUID(rid))
+    assert created is not None
+    return created
 
 
-async def get_review(
-    db: AsyncSession, review_id: uuid.UUID, user_id: uuid.UUID
-) -> dict[str, Any] | None:
+async def get_review(db: AsyncSession, review_id: uuid.UUID) -> dict[str, Any] | None:
+    """The review whoever owns it. Callers must check `user_id`."""
     row = await db.execute(
         text(
             """
             SELECT r.*, count(rp.paper_id) as paper_count
             FROM literature_reviews r
             LEFT JOIN literature_review_papers rp ON rp.review_id = r.id
-            WHERE r.id = :rid AND r.user_id = :uid
+            WHERE r.id = :rid
             GROUP BY r.id
             """
         ),
-        {"rid": str(review_id), "uid": str(user_id)},
+        {"rid": str(review_id)},
     )
     res = row.mappings().first()
     return dict(res) if res else None
@@ -72,11 +76,23 @@ async def list_reviews(
     return items, total
 
 
-async def add_paper_to_review(
-    db: AsyncSession, review_id: uuid.UUID, user_id: uuid.UUID, paper_id: uuid.UUID
-) -> bool:
-    rev = await get_review(db, review_id, user_id)
-    if not rev:
+async def add_paper_to_review(db: AsyncSession, review_id: uuid.UUID, paper_id: uuid.UUID) -> bool:
+    """False when the review is full. The review row is locked against concurrent adds."""
+    params = {"rid": str(review_id), "pid": str(paper_id)}
+    await db.execute(text("SELECT id FROM literature_reviews WHERE id = :rid FOR UPDATE"), params)
+    row = await db.execute(
+        text(
+            """
+            SELECT count(*) AS total,
+                   count(*) FILTER (WHERE paper_id = :pid) AS present
+            FROM literature_review_papers WHERE review_id = :rid
+            """
+        ),
+        params,
+    )
+    counts = row.one()
+    if not counts.present and counts.total >= MAX_PAPERS:
+        await db.rollback()
         return False
     await db.execute(
         text(
@@ -86,18 +102,15 @@ async def add_paper_to_review(
             ON CONFLICT DO NOTHING
             """
         ),
-        {"rid": str(review_id), "pid": str(paper_id)},
+        params,
     )
     await db.commit()
     return True
 
 
 async def remove_paper_from_review(
-    db: AsyncSession, review_id: uuid.UUID, user_id: uuid.UUID, paper_id: uuid.UUID
+    db: AsyncSession, review_id: uuid.UUID, paper_id: uuid.UUID
 ) -> bool:
-    rev = await get_review(db, review_id, user_id)
-    if not rev:
-        return False
     res = await db.execute(
         text("DELETE FROM literature_review_papers WHERE review_id = :rid AND paper_id = :pid"),
         {"rid": str(review_id), "pid": str(paper_id)},
@@ -106,12 +119,7 @@ async def remove_paper_from_review(
     return affected_rows(res) > 0
 
 
-async def get_review_papers(
-    db: AsyncSession, review_id: uuid.UUID, user_id: uuid.UUID
-) -> list[dict[str, Any]]:
-    rev = await get_review(db, review_id, user_id)
-    if not rev:
-        return []
+async def get_review_papers(db: AsyncSession, review_id: uuid.UUID) -> list[dict[str, Any]]:
     rows = await db.execute(
         text(
             """
@@ -119,7 +127,7 @@ async def get_review_papers(
             FROM literature_review_papers rp
             JOIN papers p ON p.id = rp.paper_id
             WHERE rp.review_id = :rid
-            ORDER BY p.year DESC NULLS LAST
+            ORDER BY p.year DESC NULLS LAST, p.id
             """
         ),
         {"rid": str(review_id)},

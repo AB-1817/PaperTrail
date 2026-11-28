@@ -1,5 +1,40 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 6 (reviews, matrix, graph, recommendations) — 28 November 2026
+
+### Changed
+- Reviews take 2 to 20 papers. Each section retrieves the best passages of every paper (chunks,
+  or the abstract without full text), and its claims pass the same two validators as answers.
+  Evidence is stored per claim; `is_abstract_only` is recalculated on every generation.
+- Markdown export numbers only citations that passed, marks other sentences unverified and lists
+  references.
+- Matrix cells are excerpts copied from a matching section, with page and passage, or
+  "Not available in source". An abstract can only fill the research problem.
+- Graph: papers cited and citing, citations among them, topic nodes, year and topic filters,
+  expansion returning new nodes, isolated papers, 404 for unknown papers.
+- Recommendations use stored embeddings: interest vector (30-day half-life, reading status),
+  coupling and co-citation, topic overlap, publication year, MMR. Saved, dismissed and same-DOI
+  papers are excluded; every run stores its configuration. Cold start says "recent open-access
+  papers".
+- Another user's review returns 403. Browser writes to generated sections are no longer allowed.
+
+### Choices the specification does not fix
+- `diversity_lambda` 0.3 is the weight of redundancy in MMR.
+- A saved paper without a reading status weighs like "to_read"; "archived" weighs 0.2.
+- Publication recency halves every 5 years.
+
+### Recorded run
+```
+ruff check, ruff format --check, mypy app : clean
+pytest -q                                 : 323 passed
+```
+### Not done or not verified
+- The recommendation weights are untested starting values.
+- With pypdf there are no section headings, so matrix cells other than the research problem
+  stay unavailable.
+- Review generation has only run with a stub language model.
+- The pages that show claims, evidence and the matrix are part of Phase 8.
+
 ## Audit remediation, Phase 5 (question answering) — 28 November 2026
 
 ### Changed

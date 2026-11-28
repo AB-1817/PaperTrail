@@ -70,7 +70,8 @@ async def engine(database_url: str) -> AsyncGenerator[AsyncEngine, None]:
             text(
                 "TRUNCATE papers, authors, paper_sources, paper_references, paper_topics, "
                 "qdrant_indexing_queue, ingestion_jobs, harvest_state, documents, "
-                "evaluation_datasets, retrieval_experiments, rag_traces, literature_reviews CASCADE"
+                "evaluation_datasets, retrieval_experiments, rag_traces, literature_reviews, "
+                "recommendation_runs, recommendation_events, saved_papers CASCADE"
             )
         )
     yield engine

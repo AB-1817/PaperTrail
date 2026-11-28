@@ -41,9 +41,12 @@ def _neutralize(text: str) -> str:
 
 
 def build_context(
-    evidence: list[Evidence], token_budget: int
+    evidence: list[Evidence], token_budget: int, tokens_per_passage: int | None = None
 ) -> tuple[str, list[Evidence], list[Evidence]]:
-    """The context block, the passages in it, and the passages excluded as suspicious."""
+    """The context block, the passages in it, and the passages excluded as suspicious.
+
+    `tokens_per_passage` shortens long passages so that more of them fit.
+    """
     blocks: list[str] = []
     used: list[Evidence] = []
     excluded: list[Evidence] = []
@@ -58,9 +61,11 @@ def build_context(
             else ("abstract only" if item.source == "abstract" else "page unknown")
         )
         title = _neutralize(item.paper_title).replace('"', "'")
+        body = item.text
+        if tokens_per_passage and len(body) > tokens_per_passage * _CHARS_PER_TOKEN:
+            body = body[: tokens_per_passage * _CHARS_PER_TOKEN].rsplit(" ", 1)[0]
         block = (
-            f'[CITATION:{item.id}] paper "{title}", {where}\n'
-            f"{_neutralize(item.text)}\n[/CITATION]"
+            f'[CITATION:{item.id}] paper "{title}", {where}\n' f"{_neutralize(body)}\n[/CITATION]"
         )
         cost = len(block) // _CHARS_PER_TOKEN
         if used and tokens + cost > token_budget:
