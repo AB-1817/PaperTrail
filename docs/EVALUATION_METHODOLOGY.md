@@ -35,6 +35,12 @@ The same queries are ranked with the reference library `rank_bm25` (same k1 and 
 tokenizer without stemming). Overlap in the top 10 and nDCG@10, MRR and MAP of both are reported.
 The two need not agree exactly: FastEmbed stems words and uses a fixed average document length.
 
+## The support check
+`python -m app.evaluation.citation_probe <papers.json>` builds claims from abstracts: copied
+sentences (should be supported), sentences from other papers and sentences with a changed number
+(should not be). It reports how many the checking model supports. Copied sentences are the
+easiest case, so this does not measure accuracy on reworded claims.
+
 ## Answers
 - Automated: share of citations passing the structural check, share of checked citations the
   inference model finds supported, share of claims with no passing citation.

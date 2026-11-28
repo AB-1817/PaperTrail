@@ -1,5 +1,13 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 10 (documentation and release) — 28 November 2026
+
+### Changed
+- README rewritten from the code and recorded runs, with a status table: every acceptance
+  criterion of the specification roadmap, the test or run that proves it, or "Not done".
+- New five-minute demonstration script (docs/DEMO.md) that uses only real data.
+- `.env.example` lists the language model providers and the rate and reranking limits.
+
 ## Audit remediation, Phase 9 (security) — 28 November 2026
 
 ### Changed
