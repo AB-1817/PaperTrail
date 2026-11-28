@@ -1,5 +1,55 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 1 (build) — 28 November 2026
+
+Commit under test: `4383ef9`.
+
+### Changed
+- Backend: ruff, ruff format and strict mypy are clean. B008 is ignored per file for FastAPI route modules only.
+- Dependencies: upgraded FastAPI (Starlette 1.10.0), PyJWT, cryptography, python-multipart, pypdf, pytest; added defusedxml.
+- Frontend: Next.js 15.5.29 with React 19.2.9, patched Supabase and PostCSS packages, ESLint config, no `any`.
+- Behaviour: untitled provider records are skipped; the login page rejects off-site `next` targets; regenerating a review section updates `is_abstract_only`; swallowed exceptions are now logged.
+- Compose: container service URLs, `/healthz` probe without curl, Qdrant 1.12.6, worker in the default profile, `BACKEND_PORT`, GROBID profile renamed `phase6` -> `pdf`, one outbox consumer (`RUN_WORKER_IN_API=false`).
+- Added migration `20261120000005_storage_buckets.sql`.
+- CI: removed the invalid job-level `hashFiles` condition; added frontend build and `npm audit`.
+
+### Recorded runs (fresh clone, new Python 3.12 virtualenv)
+```
+ruff check app tests            -> All checks passed!
+ruff format --check app tests   -> 122 files already formatted
+mypy app                        -> Success: no issues found in 103 source files
+pytest tests -q                 -> 35 passed
+pip-audit -r requirements.txt -r requirements-dev.txt -> No known vulnerabilities found
+npm ci                          -> added 379 packages; found 0 vulnerabilities
+npm run type-check              -> exit 0
+npm run lint                    -> exit 0 (--max-warnings=0)
+npm run build                   -> Compiled successfully; 13/13 static pages
+npm audit --audit-level=high    -> found 0 vulnerabilities
+```
+After adding the worker-flag and untitled-record tests (working copy):
+```
+ruff check app tests            -> All checks passed!
+ruff format --check app tests   -> 125 files already formatted
+mypy app                        -> Success: no issues found in 103 source files
+pytest tests -q                 -> 42 passed
+```
+
+### Local container checks
+- `docker compose up -d --wait qdrant redis`: both healthy.
+- `BACKEND_PORT=8001 docker compose up -d --wait backend`: healthy; reached `http://qdrant:6333` (200); API worker disabled.
+- Worker container (database deliberately unreachable): started and reached Qdrant by service name.
+- Migrations 004 and 005 (005 twice) and `seed.sql` applied inside a rolled-back transaction on the local Supabase database: no errors, three private buckets.
+- The existing Qdrant volume was reused by 1.12.6: `paper_abstracts` green, 110 points.
+
+### Not done or not verified
+- GitHub Actions has not run: nothing has been pushed.
+- `supabase db reset` from an empty database was not run, to avoid erasing local data.
+- Migrations 004 and 005 are applied to neither the local nor the hosted database.
+- With `DATABASE_URL` or `OPENAI_BASE_URL` pointing at `localhost`, Compose containers cannot reach them.
+- No frontend test framework yet, so the login redirect check has no automated test (Phase 8).
+- `celery` is still listed in requirements although the worker does not use it (decide in Phase 4).
+- The planned title+year unique index is replaced by a provider-id upsert key in Phase 2.
+
 ## Production Fixes — 22 November 2026
 
 - Made the outbox worker fail gracefully while Qdrant is unavailable; it retries every 15 seconds and logs a single warning until recovery instead of repeatedly raising connection-refused errors.
