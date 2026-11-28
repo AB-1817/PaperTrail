@@ -22,6 +22,17 @@ npm run type-check / lint       -> exit 0
 npm run build                   -> Compiled successfully; 13/13 static pages
 npm audit --audit-level=high    -> found 0 vulnerabilities
 ```
+Fresh clone of `e38fdec` with a new Python 3.12 virtualenv, `CI=true` (no test may skip):
+```
+ruff check / format --check     -> All checks passed! / 137 files already formatted
+mypy app                        -> Success: no issues found in 108 source files
+pytest unit integration security -> 101 passed
+pip-audit                       -> No known vulnerabilities found
+npm ci                          -> 379 packages; found 0 vulnerabilities
+npm run type-check / lint       -> exit 0
+npm run build                   -> Compiled successfully; 13/13 static pages
+npm audit --audit-level=high    -> found 0 vulnerabilities
+```
 Live harvest into a throwaway database (real OpenAlex and arXiv, no key or email sent;
 2 topics, page size 25, minimum 80):
 ```
