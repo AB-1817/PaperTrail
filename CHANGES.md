@@ -1,5 +1,52 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 4 (documents) — 28 November 2026
+
+### Changed
+- Downloads follow at most 3 redirects by hand. Every hop must be HTTPS on port 443, on the
+  allowlist (except verified Unpaywall locations) and resolve only to public addresses; the
+  connection goes to the checked address while TLS verifies the hostname. The body is streamed
+  under the 50 MB cap and must be `application/pdf` starting `%PDF-`.
+- A repeated file is recorded as a duplicate. The PDF is stored at
+  `papers/{paper_id}/{sha256}.pdf` (`research-pdfs`, or `user-documents` for uploads).
+- Documents have an owner. Uploads are readable only by their owner (403 for others);
+  `arxiv_oa` must be that paper's arXiv file and `unpaywall_oa` a location Unpaywall lists.
+- GROBID is called at `GROBID_URL`, asynchronously, with sentence coordinates for page
+  numbers; pypdf runs in a thread when GROBID fails, and `parser_used` records which ran.
+- Chunks keep their own character offset and page number. Transient failures are retried three
+  times; the reason for a failure is stored.
+- Chunk vectors carry `owner_id` (an addition to the payload in 6.4). Removed `celery`.
+- Tests no longer read the developer's `.env`.
+
+### Recorded runs
+```
+ruff check, ruff format --check, mypy app : clean
+pytest -q                                 : 241 passed
+```
+Real run: arXiv 1706.03762 downloaded from arxiv.org and processed with
+`lfoppiano/grobid:0.8.0` and a throwaway PostgreSQL 17 (storage replaced):
+```
+download  : 2215244 bytes, sha256 bdfaa68d8984f0dc02beaca527b76f207d99b666d31d1da728ee0728182df697
+grobid    : complete, 15 pages, 22 chunks, 33.2 s; first words on the recorded page 22/22
+pypdf     : complete, 15 pages, 26 chunks, 5.0 s;  first words on the recorded page 26/26
+```
+
+### Not done or not verified
+- Upload to a real Supabase Storage bucket has not been run.
+- Token counts are estimates (words / 0.75); a dense chunk may exceed the encoder's 512 tokens
+  and be truncated when embedded.
+- Processing runs as an in-process background task (ADR-009 expects Celery here). A restart
+  leaves unfinished documents `processing` or `pending`.
+
+## Phase 3 fresh clone (`babd5dc`)
+```
+pip install, ruff check, ruff format --check, mypy app : exit 0
+pytest (CI=1)                                          : 175 passed
+pip-audit, npm audit                                   : no known vulnerabilities
+npm ci, type-check, lint, build                        : exit 0
+docker build backend; model cache writable             : exit 0
+```
+
 ## Audit remediation, Phase 3 (retrieval) — 28 November 2026
 
 ### Changed

@@ -52,7 +52,7 @@ _PAPERS = """
 _CHUNKS = """
     SELECT COALESCE(c.qdrant_id, c.id) AS point_id, c.id AS entity_id, c.document_id,
            c.paper_id, c.text, c.page_number, c.section, c.chunk_index,
-           p.title AS paper_title, d.access_type
+           p.title AS paper_title, d.access_type, d.user_id AS owner_id
     FROM document_chunks c
     JOIN papers p ON p.id = c.paper_id
     JOIN documents d ON d.id = c.document_id
@@ -86,6 +86,7 @@ def _chunk_payload(row: Any) -> dict[str, Any]:
         "section": row.section,
         "chunk_index": row.chunk_index,
         "access_type": row.access_type,
+        "owner_id": str(row.owner_id) if row.owner_id else None,
     }
 
 

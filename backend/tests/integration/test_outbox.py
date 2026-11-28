@@ -255,6 +255,7 @@ async def test_chunks_go_to_their_collection_and_leave_with_the_document(
         "section": "Methods",
         "chunk_index": 0,
         "access_type": "arxiv_oa",
+        "owner_id": None,
     }
     stored = await db.execute(text("SELECT qdrant_id FROM document_chunks"))
     assert str(stored.scalar_one()) == chunk_id

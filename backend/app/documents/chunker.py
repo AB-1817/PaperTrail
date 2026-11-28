@@ -1,9 +1,32 @@
+"""Section-aware chunking (PAPERTRAIL.md 8.1).
+
+Token counts are estimated as words / 0.75. A chunk never crosses a section, ends at a
+sentence end when one is available, and starts with the tail of the previous chunk.
+"""
+
 from __future__ import annotations
 
 import re
-from typing import Any
+from dataclasses import dataclass
 
 from app.documents.parser_interface import ParsedDocument
+
+WORDS_PER_TOKEN = 0.75
+_WORD = re.compile(r"\S+")
+
+
+@dataclass(frozen=True)
+class Chunk:
+    chunk_index: int
+    text: str
+    page_number: int
+    char_offset: int  # position of the chunk's first character in the document text
+    section: str | None
+    token_count: int
+
+
+def estimate_tokens(words: int) -> int:
+    return round(words / WORDS_PER_TOKEN)
 
 
 def chunk_document(
@@ -11,78 +34,37 @@ def chunk_document(
     target_tokens: int = 512,
     overlap_tokens: int = 64,
     min_tokens: int = 50,
-) -> list[dict[str, Any]]:
-    """
-    Section-aware document chunking.
-    Respects section boundaries without cross-section spillover.
-    """
-    chunks: list[dict[str, Any]] = []
-    chunk_index = 0
+) -> list[Chunk]:
+    max_words = int(target_tokens * WORDS_PER_TOKEN)
+    overlap = int(overlap_tokens * WORDS_PER_TOKEN)
+    chunks: list[Chunk] = []
 
     for section in doc.sections:
-        text = section.text.strip()
-        if not text:
-            continue
-
-        words = text.split()
-        # Approximate tokens ~ words / 0.75
-        est_tokens = int(len(words) / 0.75)
-
-        if est_tokens <= target_tokens:
-            if est_tokens >= min_tokens:
+        words = list(_WORD.finditer(section.text))
+        start = 0
+        while start < len(words):
+            end = min(start + max_words, len(words))
+            if end < len(words):
+                # The last sentence end that still leaves a chunk longer than the overlap.
+                for position in range(end, start + overlap + 1, -1):
+                    if words[position - 1].group().endswith((".", "!", "?")):
+                        end = position
+                        break
+            tokens = estimate_tokens(end - start)
+            if tokens >= min_tokens:
+                first = words[start].start()
                 chunks.append(
-                    {
-                        "chunk_index": chunk_index,
-                        "text": text,
-                        "page_number": section.page_start,
-                        "char_offset": section.char_offset_start,
-                        "section": section.heading or "Body",
-                        "token_count": est_tokens,
-                    }
-                )
-                chunk_index += 1
-        else:
-            # Split into overlapping windows by sentence or paragraph
-            sentences = re.split(r"(?<=[.!?])\s+", text)
-            current_words: list[str] = []
-
-            for sent in sentences:
-                sent_words = sent.split()
-                if len(current_words) + len(sent_words) > int(target_tokens * 0.75):
-                    chunk_text = " ".join(current_words)
-                    tokens = int(len(current_words) / 0.75)
-                    if tokens >= min_tokens:
-                        chunks.append(
-                            {
-                                "chunk_index": chunk_index,
-                                "text": chunk_text,
-                                "page_number": section.page_start,
-                                "char_offset": section.char_offset_start,
-                                "section": section.heading or "Body",
-                                "token_count": tokens,
-                            }
-                        )
-                        chunk_index += 1
-                    # Keep tail for overlap
-                    overlap_word_count = int(overlap_tokens * 0.75)
-                    current_words = current_words[-overlap_word_count:] + sent_words
-                else:
-                    current_words.extend(sent_words)
-
-            if current_words:
-                chunk_text = " ".join(current_words)
-                tokens = int(len(current_words) / 0.75)
-                if tokens >= min_tokens:
-                    chunks.append(
-                        {
-                            "chunk_index": chunk_index,
-                            "text": chunk_text,
-                            "page_number": section.page_start,
-                            "char_offset": section.char_offset_start,
-                            "section": section.heading or "Body",
-                            "token_count": tokens,
-                        }
+                    Chunk(
+                        chunk_index=len(chunks),
+                        text=section.text[first : words[end - 1].end()],
+                        page_number=section.page_at(first),
+                        char_offset=section.char_offset_start + first,
+                        section=section.heading,
+                        token_count=tokens,
                     )
-                    chunk_index += 1
+                )
+            if end >= len(words):
+                break
+            start = max(end - overlap, start + 1)
 
     return chunks

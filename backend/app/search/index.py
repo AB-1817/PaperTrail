@@ -46,6 +46,7 @@ PAYLOAD_INDEXES: dict[str, dict[str, models.PayloadSchemaType | models.TextIndex
         "page_number": _INTEGER,
         "section": _KEYWORD,
         "access_type": _KEYWORD,
+        "owner_id": _KEYWORD,
     },
 }
 

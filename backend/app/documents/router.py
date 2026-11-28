@@ -10,15 +10,27 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.dependencies import UserContext, get_current_user
 from app.core.db import get_db
+from app.core.security import Resolver, system_resolver
+from app.documents.access import VISIBLE_DOCUMENT_SQL, can_read
 from app.documents.pipeline import process_document
+from app.documents.submission import check_url, justify_access
+from app.providers.unpaywall import UnpaywallAdapter
 
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
 class IngestDocumentRequest(BaseModel):
     paper_id: uuid.UUID
-    source_url: str
+    source_url: str = Field(..., max_length=2000)
     access_type: str = Field(..., pattern="^(arxiv_oa|unpaywall_oa|user_upload)$")
+
+
+def get_resolver() -> Resolver:
+    return system_resolver
+
+
+def get_unpaywall() -> UnpaywallAdapter:
+    return UnpaywallAdapter()
 
 
 @router.post("/ingest", status_code=status.HTTP_202_ACCEPTED)
@@ -27,33 +39,39 @@ async def ingest_document(
     background_tasks: BackgroundTasks,
     current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
+    resolver: Resolver = Depends(get_resolver),
+    unpaywall: UnpaywallAdapter = Depends(get_unpaywall),
 ) -> dict[str, Any]:
-    doc_id = str(uuid.uuid4())
+    await check_url(body.source_url, body.access_type, resolver)
+    justification = await justify_access(
+        db, str(body.paper_id), body.source_url, body.access_type, unpaywall
+    )
+    document_id = uuid.uuid4()
     await db.execute(
         text(
             """
-            INSERT INTO documents (id, paper_id, source_url, access_type, parse_status)
-            VALUES (:id, :pid, :url, :type, 'pending')
+            INSERT INTO documents
+                (id, paper_id, source_url, access_type, parse_status, user_id,
+                 access_justification)
+            VALUES (:id, :paper_id, :url, :type, 'pending', :user_id, :why)
             """
         ),
         {
-            "id": doc_id,
-            "pid": str(body.paper_id),
+            "id": str(document_id),
+            "paper_id": str(body.paper_id),
             "url": body.source_url,
             "type": body.access_type,
+            "user_id": str(current_user.user_id),
+            "why": justification,
         },
     )
     await db.commit()
-
-    background_tasks.add_task(
-        process_document,
-        document_id=uuid.UUID(doc_id),
-        paper_id=body.paper_id,
-        pdf_url=body.source_url,
-        access_type=body.access_type,
-    )
-
-    return {"data": {"document_id": doc_id, "status": "pending"}, "meta": None, "error": None}
+    background_tasks.add_task(process_document, document_id)
+    return {
+        "data": {"document_id": str(document_id), "status": "pending"},
+        "meta": None,
+        "error": None,
+    }
 
 
 @router.get("/status/{document_id}")
@@ -65,7 +83,8 @@ async def get_document_status(
     row = await db.execute(
         text(
             """
-            SELECT id, parse_status, parser_used, page_count, parsed_at
+            SELECT id, paper_id, access_type, user_id, parse_status, parser_used,
+                   page_count, parsed_at, error_message, duplicate_of
             FROM documents
             WHERE id = :id
             """
@@ -75,7 +94,10 @@ async def get_document_status(
     item = row.mappings().first()
     if not item:
         raise HTTPException(status_code=404, detail="Document not found")
-    return {"data": dict(item), "meta": None, "error": None}
+    if not can_read(item["access_type"], item["user_id"], current_user.user_id):
+        raise HTTPException(status_code=403, detail="This document belongs to another user")
+    data = {key: value for key, value in item.items() if key != "user_id"}
+    return {"data": data, "meta": None, "error": None}
 
 
 @router.get("/chunks/{paper_id}")
@@ -86,18 +108,43 @@ async def get_paper_chunks(
     current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    offset = (page - 1) * per_page
+    params = {"paper_id": str(paper_id), "user_id": str(current_user.user_id)}
+    counts = (
+        await db.execute(
+            text(
+                f"""
+                SELECT count(*) AS documents,
+                       count(*) FILTER (WHERE {VISIBLE_DOCUMENT_SQL}) AS visible
+                FROM documents d WHERE d.paper_id = :paper_id
+                """
+            ),
+            params,
+        )
+    ).one()
+    if not counts.documents:
+        raise HTTPException(status_code=404, detail="No document has been processed for this paper")
+    if not counts.visible:
+        raise HTTPException(status_code=403, detail="These documents belong to another user")
+
+    base = f"""
+        FROM document_chunks c JOIN documents d ON d.id = c.document_id
+        WHERE c.paper_id = :paper_id AND {VISIBLE_DOCUMENT_SQL}
+    """
+    total = (await db.execute(text(f"SELECT count(*) {base}"), params)).scalar_one()
     rows = await db.execute(
         text(
-            """
-            SELECT id, chunk_index, page_number, section, token_count
-            FROM document_chunks
-            WHERE paper_id = :pid
-            ORDER BY chunk_index ASC
-            LIMIT :lim OFFSET :off
+            f"""
+            SELECT c.id, c.document_id, c.chunk_index, c.page_number, c.char_offset,
+                   c.section, c.token_count, c.text
+            {base}
+            ORDER BY c.document_id, c.chunk_index
+            LIMIT :limit OFFSET :offset
             """
         ),
-        {"pid": str(paper_id), "lim": per_page, "off": offset},
+        {**params, "limit": per_page, "offset": (page - 1) * per_page},
     )
-    items = [dict(r) for r in rows.mappings()]
-    return {"data": items, "meta": {"total": len(items)}, "error": None}
+    return {
+        "data": [dict(r) for r in rows.mappings()],
+        "meta": {"page": page, "per_page": per_page, "total": total},
+        "error": None,
+    }

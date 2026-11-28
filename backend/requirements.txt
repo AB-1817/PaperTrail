@@ -34,9 +34,6 @@ redis==5.2.0
 qdrant-client==1.12.1
 fastembed==0.9.1
 
-# Background tasks (Phase 6+: celery)
-celery==5.4.0
-
 # Utilities
 python-multipart==0.0.34
 python-ulid==3.0.0

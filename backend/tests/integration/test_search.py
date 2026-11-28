@@ -119,6 +119,7 @@ async def test_collections_follow_the_specification(index: VectorIndex, indexer:
         "page_number",
         "section",
         "access_type",
+        "owner_id",
     }
 
 

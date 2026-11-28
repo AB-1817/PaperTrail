@@ -1,36 +1,40 @@
+"""Fallback parser: plain text per page, with no headings."""
+
 from __future__ import annotations
 
 from pathlib import Path
 
+import pypdf
+
 from app.documents.parser_interface import ParsedDocument, ParsedSection
+
+
+def count_pages(pdf_path: Path) -> int:
+    return len(pypdf.PdfReader(str(pdf_path)).pages)
 
 
 class PyPDFParser:
     parser_name = "pypdf"
 
     def parse(self, pdf_path: Path) -> ParsedDocument:
-        import pypdf
-
         reader = pypdf.PdfReader(str(pdf_path))
         sections: list[ParsedSection] = []
-        char_offset = 0
+        offset = 0
 
-        for page_idx, page in enumerate(reader.pages, start=1):
-            text = page.extract_text() or ""
-            text = text.strip()
+        for number, page in enumerate(reader.pages, start=1):
+            text = (page.extract_text() or "").replace("\x00", "").strip()
             if not text:
                 continue
-
             sections.append(
                 ParsedSection(
-                    heading=f"Page {page_idx}",
+                    heading=None,
                     text=text,
-                    page_start=page_idx,
-                    page_end=page_idx,
-                    char_offset_start=char_offset,
+                    page_start=number,
+                    page_end=number,
+                    char_offset_start=offset,
                 )
             )
-            char_offset += len(text) + 1
+            offset += len(text) + 2
 
         return ParsedDocument(
             title=None,

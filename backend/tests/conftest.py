@@ -24,6 +24,11 @@ os.environ.setdefault("ENVIRONMENT", "test")
 # Never load the real embedding model in tests, whatever the developer's .env says.
 os.environ["EMBEDDING_BACKEND"] = "hash"
 
+from app.core.config import Settings
+
+# Tests never read the developer's .env, so they behave the same on every machine.
+Settings.model_config["env_file"] = None
+
 
 @pytest_asyncio.fixture
 async def client() -> AsyncGenerator[AsyncClient, None]:
