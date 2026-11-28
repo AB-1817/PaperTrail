@@ -1,5 +1,32 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Online database reconciliation — 28 November 2026
+
+A read-only inspection of the online database (PostgreSQL 17.12) found two applied migrations
+that were not in the repository. They enable row level security on the shared tables and remove
+direct Data API reads of documents, chunks and ingestion jobs.
+
+**Correction:** an earlier note said the public key could read the online tables. It could not:
+that applied to the local database only, and the online test could not distinguish an empty table
+from a blocked one.
+
+- Copied `20261121000004_security_hardening` and `20261121000005_restrict_direct_data_api_reads`
+  from the online migration history into the repository.
+- Renumbered the pending migrations to `20261128000001`-`3` so they follow them.
+- Removed every Data API read policy from the pending migrations, including the one on
+  `ingestion_jobs`. This is stricter than PAPERTRAIL.md 5.1.
+- Integration tests now run on PostgreSQL 17, like the online database.
+
+Rehearsal on PostgreSQL 17 (schema comparison; the online database was only read):
+```
+online constraints/policies removed : 1 (paper_references_has_target, replaced by a wider check)
+added to the online schema          : 21 (harvest_state, 4 columns, 5 indexes, normalize_title)
+policies or RLS changed on existing tables : 0
+repository-from-empty vs online-after-change differences : 0
+pytest tests -q                     : 102 passed
+```
+Not applied yet. `supabase/config.toml` still declares PostgreSQL 15 for local development.
+
 ## Audit remediation, Phase 2 (ingestion) — 28 November 2026
 
 ### Changed
@@ -8,7 +35,7 @@
 - Providers: shared Redis token bucket and response cache; failures raise; OpenAlex null-object crash, reference ids, API key header, 100 per page; arXiv 1 request per 3 s; reference and citation lookups for OpenAlex and Semantic Scholar; Crossref reference DOIs; Unpaywall wired and skipped without a configured email.
 - References are stored, their DOIs looked up, cited works linked, and the most cited missing works fetched.
 - Harvester runs beside the outbox worker: bootstrap to 2,000 papers, daily refresh, checkpoints, per-provider budget pauses, one active instance, cap of 10,000.
-- Migration `20261120000006`: row level security on 12 tables that had none, `normalize_title` index, reference columns and uniqueness, `harvest_state`.
+- New migration: `normalize_title` index, reference columns and uniqueness, `harvest_state` (renumbered `20261128000003`, see below).
 - Removed the unused in-memory deduplicator; `types-redis` removed (redis ships its own types); respx 0.23.1.
 
 ### Recorded runs (working copy)
@@ -46,7 +73,7 @@ database size 16 MB | throttle backend: redis
 
 ### Not done or not verified
 - The hosted database is not filled: `DATABASE_URL` still points to the local database, and migrations 004-006 are applied to neither.
-- Until migration 006 is applied to the database in `DATABASE_URL`, storing papers fails (search returns 503) and the harvester waits.
+- Until `20261128000003` is applied to the database in `DATABASE_URL`, storing papers fails (search returns 503) and the harvester waits.
 - Semantic Scholar, Crossref and Unpaywall limits are unverified [U]; their adapters were not exercised against the live services.
 - `search` still fetches live per request and page 2 is still empty (Phase 3).
 - `GET /ingestion/jobs/{id}` is still readable by any signed-in user (Phase 9).

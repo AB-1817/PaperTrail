@@ -37,7 +37,7 @@ async def _apply_schema(dsn: str) -> None:
 @pytest.fixture(scope="session")
 def database_url() -> Iterator[str]:
     try:
-        container = PostgresContainer("postgres:15-alpine", driver="asyncpg")
+        container = PostgresContainer("postgres:17-alpine", driver="asyncpg")
         container.start()
     except Exception as exc:
         # CI must never pass by skipping; a laptop without Docker may.

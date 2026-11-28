@@ -41,6 +41,10 @@ growing past `HARVEST_MAX_PAPERS` through refresh or reference expansion. Checkp
 `harvest_state`; every page is a row in `ingestion_jobs`. A database advisory lock allows one
 active harvester.
 
+## Deviation from PAPERTRAIL.md 5.1
+Shared and system tables are not readable through the Supabase Data API, even by signed-in
+users (migrations `20261121000004` and `20261121000005`). All reads go through the backend.
+
 ## Deviation from PAPERTRAIL.md 4.3
 `raw_metadata` omits OpenAlex's abstract index, referenced works and related works, which are
 already stored in normalized form. Set `STORE_FULL_RAW_METADATA=true` to keep everything.

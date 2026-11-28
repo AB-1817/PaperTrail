@@ -1,29 +1,10 @@
 -- ============================================================
--- Migration 006 — Ingestion keys, harvest checkpoints, and RLS on shared tables
+-- Ingestion keys and harvest checkpoints
 -- ============================================================
 
--- ── Row level security (PAPERTRAIL.md 5.1) ───────────────────
--- Academic and system data is readable by signed-in users and written only by
--- backend services. Without RLS the public anon key could reach these tables.
--- The backend connects as the table owner / service role, which bypasses RLS.
-do $$
-declare
-  t text;
-begin
-  foreach t in array array[
-    'papers', 'authors', 'institutions', 'paper_authors', 'paper_references',
-    'paper_sources', 'paper_topics', 'evaluation_datasets', 'relevance_judgments',
-    'retrieval_experiments', 'evaluation_results', 'qdrant_indexing_queue'
-  ]
-  loop
-    execute format('alter table public.%I enable row level security', t);
-    execute format('drop policy if exists %I on public.%I', t || '_select_authenticated', t);
-    execute format(
-      'create policy %I on public.%I for select to authenticated using (true)',
-      t || '_select_authenticated', t
-    );
-  end loop;
-end $$;
+-- The outbox table was created after the RLS migration, so enable it explicitly.
+-- Like the other shared tables it has no Data API policy: backend access only.
+alter table qdrant_indexing_queue enable row level security;
 
 -- ── Deduplication by title + year (PAPERTRAIL.md 4.4) ────────
 -- Must produce the same string as app.ingestion.normalizer.normalize_title.

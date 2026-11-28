@@ -1,5 +1,5 @@
 -- ============================================================
--- Migration 005 — Storage buckets (PAPERTRAIL.md 5.5)
+-- Storage buckets (PAPERTRAIL.md 5.5)
 -- All buckets are private. No storage.objects policy is created for
 -- anon/authenticated: only the service role reads or writes, and the
 -- backend hands out signed URLs after its own ownership check.

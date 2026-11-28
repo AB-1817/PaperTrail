@@ -352,7 +352,7 @@ async def harvester_loop() -> None:
             if not await harvester.schema_ready():
                 logger.error(
                     "harvester_waiting_for_migrations",
-                    missing="20261120000006_ingestion_and_rls.sql",
+                    missing="20261128000003_ingestion_and_dedup.sql",
                 )
                 delay = SCHEMA_PAUSE_SECONDS
             else:
