@@ -29,9 +29,9 @@ async def verify_token(token: str) -> VerifiedClaims:
     Verify a Supabase JWT.
 
     Supabase projects use HS256 by default (signed with the JWT secret).
-    RS256 projects expose a JWKS endpoint. We support both:
+    RS256/ES256 projects expose a JWKS endpoint. We support all three:
       - If supabase_jwt_secret is set → HS256 verification.
-      - Otherwise → RS256 via JWKS.
+      - Otherwise → RS256 or ES256 via JWKS (algorithm detected from token header).
     """
     settings = get_settings()
 
@@ -39,7 +39,7 @@ async def verify_token(token: str) -> VerifiedClaims:
         if settings.supabase_jwt_secret:
             payload = _verify_hs256(token, settings)
         else:
-            payload = await _verify_rs256(token, settings)
+            payload = await _verify_jwks(token, settings)
     except jwt.ExpiredSignatureError:
         raise TokenVerificationError("Token has expired")
     except jwt.InvalidAudienceError:
@@ -80,34 +80,48 @@ def _verify_hs256(token: str, settings: Any) -> dict[str, Any]:
     return payload  # type: ignore[no-any-return]
 
 
-async def _verify_rs256(token: str, settings: Any) -> dict[str, Any]:
-    # Decode header to find the key ID
+async def _verify_jwks(token: str, settings: Any) -> dict[str, Any]:
+    """Verify RS256 or ES256 token via JWKS endpoint."""
     header = jwt.get_unverified_header(token)
     kid = header.get("kid")
+    alg = header.get("alg", "RS256")
+
+    if alg not in ("RS256", "ES256"):
+        raise TokenVerificationError(f"Unsupported algorithm in token header: {alg}")
 
     keys = await jwks_client.get_keys()
-    public_key = _find_key(keys, kid)
+    public_key = _find_key(keys, kid, alg)
 
     if public_key is None:
-        # Key not found — may be a rotation; force refresh once
         keys = await jwks_client.get_keys(force_refresh=True)
-        public_key = _find_key(keys, kid)
+        public_key = _find_key(keys, kid, alg)
 
     if public_key is None:
-        raise TokenVerificationError(f"No matching JWKS key for kid='{kid}'")
+        raise TokenVerificationError(f"No matching JWKS key for kid='{kid}' alg='{alg}'")
 
     return jwt.decode(  # type: ignore[no-any-return]
         token,
         public_key,
-        algorithms=["RS256"],
+        algorithms=[alg],
         audience="authenticated",
         issuer=settings.supabase_jwt_issuer,
         options={"require": ["sub", "exp", "iss", "aud"]},
     )
 
 
-def _find_key(keys: list[dict[str, Any]], kid: str | None) -> Any:
+async def _verify_rs256(token: str, settings: Any) -> dict[str, Any]:
+    """Legacy alias kept for backward compatibility."""
+    return await _verify_jwks(token, settings)
+
+
+def _find_key(keys: list[dict[str, Any]], kid: str | None, alg: str = "RS256") -> Any:
     for key_data in keys:
-        if kid is None or key_data.get("kid") == kid:
+        if kid is not None and key_data.get("kid") != kid:
+            continue
+        try:
+            if alg == "ES256":
+                return jwt.algorithms.ECAlgorithm.from_jwk(key_data)
             return jwt.algorithms.RSAAlgorithm.from_jwk(key_data)
+        except Exception:
+            continue
     return None

@@ -51,7 +51,6 @@ async def ingest_document(
         paper_id=body.paper_id,
         pdf_url=body.source_url,
         access_type=body.access_type,
-        db=db,
     )
 
     return {"data": {"document_id": doc_id, "status": "pending"}, "meta": None, "error": None}
@@ -60,6 +59,7 @@ async def ingest_document(
 @router.get("/status/{document_id}")
 async def get_document_status(
     document_id: uuid.UUID,
+    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     row = await db.execute(
@@ -79,6 +79,7 @@ async def get_paper_chunks(
     paper_id: uuid.UUID,
     page: int = Query(default=1, ge=1),
     per_page: int = Query(default=50, ge=1, le=100),
+    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     offset = (page - 1) * per_page

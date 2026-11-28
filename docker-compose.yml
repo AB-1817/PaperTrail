@@ -48,16 +48,20 @@ services:
       retries: 5
     restart: unless-stopped
 
-  # Phase 6+ only — start with: docker compose --profile phase6 up
+  # Standalone outbox worker — runs the same async loop as the main app
+  # Start with: docker compose --profile phase6 up worker
   worker:
     build:
       context: ./backend
       dockerfile: Dockerfile
-    command: celery -A app.worker worker --loglevel=info --concurrency=2
+    command: python -m app.outbox.run_worker
     env_file:
       - .env
     depends_on:
-      - redis
+      qdrant:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
     profiles:
       - phase6
     restart: unless-stopped

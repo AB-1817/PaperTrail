@@ -46,11 +46,11 @@ async def trigger_ingestion(
     await db.execute(
         text(
             """
-            INSERT INTO ingestion_jobs (id, provider, query_or_scope, status)
-            VALUES (:id, :provider, :query, 'pending')
+            INSERT INTO ingestion_jobs (id, provider, query_or_scope, status, user_id)
+            VALUES (:id, :provider, :query, 'pending', :uid)
             """
         ),
-        {"id": job_id, "provider": body.provider, "query": body.query},
+        {"id": job_id, "provider": body.provider, "query": body.query, "uid": str(current_user.user_id)},
     )
     await db.commit()
 
@@ -60,7 +60,6 @@ async def trigger_ingestion(
         provider_name=body.provider,
         query=body.query,
         limit=body.limit,
-        db=db,
     )
 
     return {"job_id": job_id, "status": "pending"}
@@ -104,11 +103,14 @@ async def list_jobs(
 ) -> dict[str, Any]:
     offset = (page - 1) * per_page
     rows = await db.execute(
-        text("SELECT * FROM ingestion_jobs ORDER BY created_at DESC LIMIT :lim OFFSET :off"),
-        {"lim": per_page, "off": offset},
+        text("SELECT * FROM ingestion_jobs WHERE user_id = :uid ORDER BY created_at DESC LIMIT :lim OFFSET :off"),
+        {"uid": str(current_user.user_id), "lim": per_page, "off": offset},
     )
     items = [dict(r) for r in rows.mappings()]
-    count_row = await db.execute(text("SELECT count(*) FROM ingestion_jobs"))
+    count_row = await db.execute(
+        text("SELECT count(*) FROM ingestion_jobs WHERE user_id = :uid"),
+        {"uid": str(current_user.user_id)},
+    )
     total = count_row.scalar() or 0
 
     return {

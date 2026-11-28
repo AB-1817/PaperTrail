@@ -28,14 +28,15 @@ async def enqueue(
 
 
 async def fetch_pending(db: AsyncSession, limit: int = 50) -> list[dict[str, Any]]:
-    """Fetch pending or retryable failed queue items."""
+    """Atomically claim pending items using FOR UPDATE SKIP LOCKED."""
     rows = await db.execute(
         text(
             """
             SELECT * FROM qdrant_indexing_queue
-            WHERE status = 'pending' OR (status = 'failed' AND attempts < 5)
+            WHERE status IN ('pending', 'failed') AND attempts < 5
             ORDER BY created_at ASC
             LIMIT :lim
+            FOR UPDATE SKIP LOCKED
             """
         ),
         {"lim": limit},
