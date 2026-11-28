@@ -74,7 +74,7 @@ def rank_papers(
                 zip(head, scores, strict=True),
                 key=lambda item: (-item[1], item[0]),
             )
-            rerank_scores = {doc_id: score for doc_id, score in paired}
+            rerank_scores = dict(paired)
             ordered = [doc_id for doc_id, _ in paired]
 
     ranked: list[RankedPaper] = []

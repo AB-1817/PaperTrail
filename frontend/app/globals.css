@@ -42,14 +42,14 @@
   }
 
   h1 {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: var(--font-fraunces), Georgia, serif;
     font-weight: 300;
     letter-spacing: 0;
     line-height: 1.1;
   }
 
   h2 {
-    font-family: 'Fraunces', Georgia, serif;
+    font-family: var(--font-fraunces), Georgia, serif;
     font-weight: 300;
     line-height: 1.15;
     letter-spacing: 0;

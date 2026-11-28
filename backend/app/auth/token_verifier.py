@@ -40,12 +40,12 @@ async def verify_token(token: str) -> VerifiedClaims:
             payload = _verify_hs256(token, settings)
         else:
             payload = await _verify_jwks(token, settings)
-    except jwt.ExpiredSignatureError:
-        raise TokenVerificationError("Token has expired")
-    except jwt.InvalidAudienceError:
-        raise TokenVerificationError("Invalid token audience")
-    except jwt.InvalidIssuerError:
-        raise TokenVerificationError("Invalid token issuer")
+    except jwt.ExpiredSignatureError as exc:
+        raise TokenVerificationError("Token has expired") from exc
+    except jwt.InvalidAudienceError as exc:
+        raise TokenVerificationError("Invalid token audience") from exc
+    except jwt.InvalidIssuerError as exc:
+        raise TokenVerificationError("Invalid token issuer") from exc
     except jwt.PyJWTError as exc:
         raise TokenVerificationError(f"Token verification failed: {exc}") from exc
 
@@ -55,8 +55,8 @@ async def verify_token(token: str) -> VerifiedClaims:
 
     try:
         user_id = uuid.UUID(sub)
-    except ValueError:
-        raise TokenVerificationError("Token 'sub' claim is not a valid UUID")
+    except ValueError as exc:
+        raise TokenVerificationError("Token 'sub' claim is not a valid UUID") from exc
 
     return VerifiedClaims(
         user_id=user_id,
@@ -77,7 +77,7 @@ def _verify_hs256(token: str, settings: Any) -> dict[str, Any]:
     # PyJWT's 'require' accepts empty strings; enforce non-empty sub explicitly
     if not payload.get("sub", "").strip():
         raise jwt.MissingRequiredClaimError("sub")
-    return payload  # type: ignore[no-any-return]
+    return payload
 
 
 async def _verify_jwks(token: str, settings: Any) -> dict[str, Any]:
@@ -99,7 +99,7 @@ async def _verify_jwks(token: str, settings: Any) -> dict[str, Any]:
     if public_key is None:
         raise TokenVerificationError(f"No matching JWKS key for kid='{kid}' alg='{alg}'")
 
-    return jwt.decode(  # type: ignore[no-any-return]
+    return jwt.decode(
         token,
         public_key,
         algorithms=[alg],
@@ -122,6 +122,7 @@ def _find_key(keys: list[dict[str, Any]], kid: str | None, alg: str = "RS256") -
             if alg == "ES256":
                 return jwt.algorithms.ECAlgorithm.from_jwk(key_data)
             return jwt.algorithms.RSAAlgorithm.from_jwk(key_data)
-        except Exception:
+        except Exception as exc:
+            logger.warning("jwks_key_unusable", kid=key_data.get("kid"), error=str(exc))
             continue
     return None

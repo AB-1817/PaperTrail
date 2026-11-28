@@ -109,15 +109,17 @@ async def get_paper(db: AsyncSession, paper_id: str) -> PaperResponse:
     try:
         pid = uuid.UUID(paper_id)
         data = await repository.get_paper_by_id(db, pid)
-    except Exception:
-        pass
+    except ValueError:
+        logger.debug("paper_id_is_not_uuid", paper_id=paper_id)
+    except Exception as exc:
+        logger.warning("paper_lookup_by_id_failed", paper_id=paper_id, error=str(exc))
 
     # 2. Try DOI in local DB
     if not data:
         try:
             data = await repository.get_paper_by_doi(db, paper_id)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("paper_lookup_by_doi_failed", paper_id=paper_id, error=str(exc))
 
     if data:
         return _build_response(data)
@@ -130,8 +132,8 @@ async def get_paper(db: AsyncSession, paper_id: str) -> PaperResponse:
             from app.ingestion.live_fetch import fetch_and_store_by_id
 
             await fetch_and_store_by_id(db, paper_id)
-        except Exception:
-            pass
+        except Exception as exc:
+            logger.warning("paper_live_persist_failed", paper_id=paper_id, error=str(exc))
         return live_paper
 
     raise HTTPException(
@@ -179,15 +181,17 @@ async def get_references(db: AsyncSession, paper_id: str) -> list[dict[str, Any]
     try:
         pid = uuid.UUID(paper_id)
         return await repository.get_paper_references(db, pid)
-    except Exception:
-        pass
+    except ValueError:
+        logger.debug("paper_id_is_not_uuid", paper_id=paper_id)
+    except Exception as exc:
+        logger.warning("references_lookup_by_id_failed", paper_id=paper_id, error=str(exc))
 
     try:
         paper = await repository.get_paper_by_doi(db, paper_id)
         if paper:
             pid = uuid.UUID(str(paper["id"]))
             return await repository.get_paper_references(db, pid)
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("references_lookup_by_doi_failed", paper_id=paper_id, error=str(exc))
 
     return []

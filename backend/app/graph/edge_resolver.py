@@ -2,8 +2,11 @@ from __future__ import annotations
 
 from typing import Any
 
+import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
+
+logger = structlog.get_logger(__name__)
 
 
 async def get_seed_graph(paper_id: str, db: AsyncSession) -> dict[str, Any]:
@@ -20,13 +23,17 @@ async def get_seed_graph(paper_id: str, db: AsyncSession) -> dict[str, Any]:
     try:
         seed_row = await db.execute(
             text(
-                "SELECT id, title, year, venue, open_access FROM papers WHERE id = :pid OR doi = :pid"
+                """
+                SELECT id, title, year, venue, open_access
+                FROM papers
+                WHERE id = :pid OR doi = :pid
+                """
             ),
             {"pid": pid_str},
         )
         seed = seed_row.mappings().first()
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("graph_seed_lookup_failed", paper_id=pid_str, error=str(exc))
 
     if not seed:
         return {"nodes": [], "edges": []}
@@ -67,8 +74,8 @@ async def get_seed_graph(paper_id: str, db: AsyncSession) -> dict[str, Any]:
                     "is_seed": False,
                 }
             edges.append({"source": pid_str, "target": tid, "type": "cites"})
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("graph_citation_lookup_failed", paper_id=pid_str, error=str(exc))
 
     return {
         "nodes": list(nodes.values()),

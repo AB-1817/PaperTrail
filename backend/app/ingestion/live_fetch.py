@@ -139,7 +139,8 @@ async def _persist(db: AsyncSession, paper: NormalizedPaper) -> str:
             actual_aid = str(arow.scalar() or aid)
             await db.execute(
                 text(
-                    "INSERT INTO paper_authors (paper_id, author_id, position) VALUES (:pid, :aid, :pos) ON CONFLICT DO NOTHING"
+                    "INSERT INTO paper_authors (paper_id, author_id, position) "
+                    "VALUES (:pid, :aid, :pos) ON CONFLICT DO NOTHING"
                 ),
                 {"pid": actual_id, "aid": actual_aid, "pos": author.position},
             )
@@ -148,7 +149,8 @@ async def _persist(db: AsyncSession, paper: NormalizedPaper) -> str:
         for topic in paper.topics[:5]:
             await db.execute(
                 text(
-                    "INSERT INTO paper_topics (paper_id, topic, source) VALUES (:pid, :topic, :src) ON CONFLICT DO NOTHING"
+                    "INSERT INTO paper_topics (paper_id, topic, source) "
+                    "VALUES (:pid, :topic, :src) ON CONFLICT DO NOTHING"
                 ),
                 {"pid": actual_id, "topic": topic, "src": paper.source_provider},
             )
@@ -156,7 +158,8 @@ async def _persist(db: AsyncSession, paper: NormalizedPaper) -> str:
         # Queue for indexing
         await db.execute(
             text(
-                "INSERT INTO qdrant_indexing_queue (entity_type, entity_id, operation) VALUES ('paper', :eid, 'upsert')"
+                "INSERT INTO qdrant_indexing_queue (entity_type, entity_id, operation) "
+                "VALUES ('paper', :eid, 'upsert')"
             ),
             {"eid": actual_id},
         )
@@ -167,8 +170,8 @@ async def _persist(db: AsyncSession, paper: NormalizedPaper) -> str:
     except Exception as exc:
         try:
             await db.rollback()
-        except Exception:
-            pass
+        except Exception as rollback_exc:
+            logger.warning("persist_rollback_failed", error=str(rollback_exc))
         logger.warning("persist_paper_db_failed_fallback_uuid", title=paper.title, error=str(exc))
         # Stable deterministic UUID fallback from DOI or title
         seed_str = doi or paper.provider_id or paper.title

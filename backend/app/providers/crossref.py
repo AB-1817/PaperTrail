@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import structlog
 
@@ -79,11 +80,13 @@ class CrossrefAdapter:
             logger.warning("crossref_doi_lookup_failed", doi=normalized, error=str(exc))
             return None
 
-    def _parse_item(self, item: dict) -> NormalizedPaper | None:
+    def _parse_item(self, item: dict[str, Any]) -> NormalizedPaper | None:
         titles = item.get("title") or []
         if not titles:
             return None
         title = strip_markup(titles[0])
+        if not title:
+            return None
 
         doi = normalize_doi(item.get("DOI"))
         abstract = strip_markup(item.get("abstract"))
@@ -130,7 +133,7 @@ class CrossrefAdapter:
             source_provider=self.name,
             provider_id=str(doi or item.get("DOI", "")),
             raw_metadata=item,
-            fetched_at=datetime.now(timezone.utc),
+            fetched_at=datetime.now(UTC),
             has_abstract=abstract is not None,
             has_references=False,
             has_full_text_url=False,

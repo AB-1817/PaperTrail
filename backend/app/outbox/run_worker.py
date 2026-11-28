@@ -1,4 +1,5 @@
 """Standalone entry point for the outbox worker process."""
+
 from __future__ import annotations
 
 import asyncio

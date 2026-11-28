@@ -54,7 +54,7 @@ class ProviderAdapter(Protocol):
 
 
 @dataclass
-class RateLimited(Exception):
+class RateLimitedError(Exception):
     provider: str
 
     def __str__(self) -> str:

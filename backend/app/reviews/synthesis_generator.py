@@ -23,15 +23,29 @@ SECTION_TYPES = [
 ]
 
 SECTION_PROMPTS = {
-    "overview": "Synthesize a structured research overview summarizing the scope and primary questions across these papers.",
-    "themes": "Identify and discuss the central theoretical and empirical themes uniting these studies.",
+    "overview": (
+        "Synthesize a structured research overview summarizing the scope "
+        "and primary questions across these papers."
+    ),
+    "themes": (
+        "Identify and discuss the central theoretical and empirical themes "
+        "uniting these studies."
+    ),
     "methodologies": "Compare the technical and empirical methodologies used in these works.",
-    "findings": "Detail the key experimental findings, benchmark outcomes, and verified results.",
+    "findings": (
+        "Detail the key experimental findings, benchmark outcomes, " "and verified results."
+    ),
     "similarities": "Analyze areas of consensus and common findings between the authors.",
-    "contradictions": "Highlight divergences, disagreements, or conflicting outcomes in the literature.",
-    "limitations": "Identify explicit constraints and empirical limitations reported in the sources.",
+    "contradictions": (
+        "Highlight divergences, disagreements, or conflicting outcomes in the literature."
+    ),
+    "limitations": (
+        "Identify explicit constraints and empirical limitations " "reported in the sources."
+    ),
     "gaps": "Outline unresolved research questions and blind spots in the current body of work.",
-    "future_directions": "Propose strategic future research trajectories suggested by the findings.",
+    "future_directions": (
+        "Propose strategic future research trajectories suggested by the findings."
+    ),
 }
 
 
@@ -69,7 +83,8 @@ async def generate_section(
     if is_abstract_only:
         context_body = "\n\n".join(
             [
-                f"Paper: {p['title']} ({p.get('year')})\nAbstract: {p.get('abstract') or 'No abstract'}"
+                f"Paper: {p['title']} ({p.get('year')})\n"
+                f"Abstract: {p.get('abstract') or 'No abstract'}"
                 for p in papers
             ]
         )
@@ -84,7 +99,10 @@ async def generate_section(
     messages = [
         Message(
             role="system",
-            content="You are a research synthesis engine. Write structured, academic prose. Ground every claim.",
+            content=(
+                "You are a research synthesis engine. "
+                "Write structured, academic prose. Ground every claim."
+            ),
         ),
         Message(
             role="user",
@@ -98,10 +116,15 @@ async def generate_section(
     await db.execute(
         text(
             """
-            INSERT INTO synthesis_sections (id, review_id, section_type, content, is_abstract_only, generated_at, model_id)
+            INSERT INTO synthesis_sections (
+                id, review_id, section_type, content, is_abstract_only, generated_at, model_id
+            )
             VALUES (:id, :rid, :type, :content, :abs, now(), :model)
             ON CONFLICT (review_id, section_type)
-            DO UPDATE SET content = EXCLUDED.content, generated_at = now(), model_id = EXCLUDED.model_id
+            DO UPDATE SET content = EXCLUDED.content,
+                          is_abstract_only = EXCLUDED.is_abstract_only,
+                          generated_at = now(),
+                          model_id = EXCLUDED.model_id
             """
         ),
         {

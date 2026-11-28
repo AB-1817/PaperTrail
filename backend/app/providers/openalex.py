@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import structlog
 
@@ -78,9 +79,11 @@ class OpenAlexAdapter:
             logger.warning("openalex_doi_lookup_failed", doi=normalized, error=str(exc))
             return None
 
-    def _parse_work(self, item: dict) -> NormalizedPaper:
+    def _parse_work(self, item: dict[str, Any]) -> NormalizedPaper:
         doi = normalize_doi(item.get("doi"))
-        title = strip_markup(item.get("title") or "Untitled")
+        title = strip_markup(item.get("title"))
+        if not title:
+            raise ValueError("OpenAlex work has no title")
 
         # Abstract
         abstract_inverted = item.get("abstract_inverted_index")
@@ -149,7 +152,7 @@ class OpenAlexAdapter:
             source_provider=self.name,
             provider_id=str(item.get("id", "")),
             raw_metadata=item,
-            fetched_at=datetime.now(timezone.utc),
+            fetched_at=datetime.now(UTC),
             has_abstract=abstract is not None,
             has_references=len(clean_refs) > 0,
             has_full_text_url=oa_url is not None,

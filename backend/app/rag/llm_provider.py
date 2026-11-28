@@ -201,7 +201,8 @@ class MockProvider:
         reply = (
             f"Based on the empirical findings and experimental setup provided in the evidence, "
             f"the research addresses these limitations effectively [CITATION:{first_cid}]. "
-            f"Furthermore, cross-validation results show measurable performance improvements across evaluated domains [CITATION:{first_cid}]."
+            f"Furthermore, cross-validation results show measurable performance "
+            f"improvements across evaluated domains [CITATION:{first_cid}]."
         )
         return LLMResponse(
             content=reply,
@@ -243,7 +244,9 @@ class OpenAICompatProvider:
                 data = response.json()
         except Exception as exc:
             raise AppError(
-                status_code=503, code="LLM_NOT_CONFIGURED", message=f"{self.provider_name} error: {exc}"
+                status_code=503,
+                code="LLM_NOT_CONFIGURED",
+                message=f"{self.provider_name} error: {exc}",
             ) from exc
 
         choice = data["choices"][0]
@@ -269,15 +272,21 @@ def get_llm_provider() -> LLMProvider:
         return OllamaProvider(base_url=settings.ollama_base_url)
     if provider == "openai":
         if not settings.openai_api_key:
-            raise AppError(status_code=503, code="LLM_NOT_CONFIGURED", message="LLM provider not configured")
+            raise AppError(
+                status_code=503, code="LLM_NOT_CONFIGURED", message="LLM provider not configured"
+            )
         return OpenAIProvider(api_key=settings.openai_api_key)
     if provider == "anthropic":
         if not settings.anthropic_api_key:
-            raise AppError(status_code=503, code="LLM_NOT_CONFIGURED", message="LLM provider not configured")
+            raise AppError(
+                status_code=503, code="LLM_NOT_CONFIGURED", message="LLM provider not configured"
+            )
         return AnthropicProvider(api_key=settings.anthropic_api_key)
     if provider == "groq":
         if not settings.groq_api_key:
-            raise AppError(status_code=503, code="LLM_NOT_CONFIGURED", message="GROQ_API_KEY not set")
+            raise AppError(
+                status_code=503, code="LLM_NOT_CONFIGURED", message="GROQ_API_KEY not set"
+            )
         return OpenAICompatProvider(
             api_key=settings.groq_api_key,
             base_url="https://api.groq.com/openai/v1",
@@ -285,7 +294,9 @@ def get_llm_provider() -> LLMProvider:
         )
     if provider == "gemini":
         if not settings.gemini_api_key:
-            raise AppError(status_code=503, code="LLM_NOT_CONFIGURED", message="GEMINI_API_KEY not set")
+            raise AppError(
+                status_code=503, code="LLM_NOT_CONFIGURED", message="GEMINI_API_KEY not set"
+            )
         return OpenAICompatProvider(
             api_key=settings.gemini_api_key,
             base_url="https://generativelanguage.googleapis.com/v1beta/openai",

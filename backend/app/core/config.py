@@ -27,6 +27,9 @@ class Settings(BaseSettings):
     # ── Database (direct / session pooler — NOT transaction pooler) ──────────
     database_url: str  # postgresql+asyncpg://...
 
+    # Run the outbox worker inside the API process (off when a worker service runs).
+    run_worker_in_api: bool = True
+
     # ── Qdrant ───────────────────────────────────────────────────────────────
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""

@@ -99,9 +99,9 @@ class ProviderHTTP:
         if self.limiter.allow():
             return
         logger.warning("rate_limit_blocked", provider=self.name)
-        from app.providers.base import RateLimited
+        from app.providers.base import RateLimitedError
 
-        raise RateLimited(self.name)
+        raise RateLimitedError(self.name)
 
     @retry(
         stop=stop_after_attempt(3),

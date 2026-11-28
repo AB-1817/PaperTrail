@@ -114,5 +114,9 @@ async def process_document(
                     {"id": str(document_id)},
                 )
                 await db.commit()
-            except Exception:
-                pass
+            except Exception as status_exc:
+                logger.error(
+                    "document_status_update_failed",
+                    doc_id=str(document_id),
+                    error=str(status_exc),
+                )

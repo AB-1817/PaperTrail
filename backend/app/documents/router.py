@@ -64,7 +64,11 @@ async def get_document_status(
 ) -> dict[str, Any]:
     row = await db.execute(
         text(
-            "SELECT id, parse_status, parser_used, page_count, parsed_at FROM documents WHERE id = :id"
+            """
+            SELECT id, parse_status, parser_used, page_count, parsed_at
+            FROM documents
+            WHERE id = :id
+            """
         ),
         {"id": str(document_id)},
     )

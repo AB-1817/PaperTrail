@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import uuid
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -43,15 +44,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
     from app.outbox.worker import outbox_worker_loop
 
     init_sentry()
+    if not settings.run_worker_in_api:
+        yield
+        return
+
     worker_task = asyncio.create_task(outbox_worker_loop())
     try:
         yield
     finally:
         worker_task.cancel()
-        try:
+        with contextlib.suppress(asyncio.CancelledError):
             await worker_task
-        except asyncio.CancelledError:
-            pass
 
 
 def create_app() -> FastAPI:
@@ -109,7 +112,8 @@ def create_app() -> FastAPI:
                     },
                 },
             )
-        return await call_next(request)  # type: ignore[operator,return-value]
+        response: Response = await call_next(request)  # type: ignore[operator]
+        return response
 
     # ── Exception handlers ────────────────────────────────────────────────────
     register_exception_handlers(app)

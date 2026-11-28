@@ -31,7 +31,10 @@ async def citation_based_recommend(
     """
     params: dict[str, Any] = {"pid": str(paper_id), "lim": limit}
     if user_id:
-        query += " AND pr2.citing_paper_id NOT IN (SELECT paper_id FROM saved_papers WHERE user_id = :uid)"
+        query += (
+            " AND pr2.citing_paper_id NOT IN "
+            "(SELECT paper_id FROM saved_papers WHERE user_id = :uid)"
+        )
         params["uid"] = str(user_id)
 
     query += """

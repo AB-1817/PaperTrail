@@ -43,7 +43,7 @@ async def search_papers_post(
     try:
         parsed_query = preprocess(body.q)
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc)) from exc
 
     filter_spec = FilterSpec(
         year_from=body.year_from,

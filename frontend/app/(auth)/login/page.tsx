@@ -12,7 +12,9 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/workspace";
+  const requested = searchParams.get("next") ?? "";
+  // Only same-origin paths: "//host" and absolute URLs would be an open redirect.
+  const next = /^\/(?![/\\])/.test(requested) ? requested : "/workspace";
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -26,7 +28,7 @@ function LoginForm() {
       setError(authError.message);
       setLoading(false);
     } else {
-      router.push(next as any);
+      router.push(next);
       router.refresh();
     }
   }

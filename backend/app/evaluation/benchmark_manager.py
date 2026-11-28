@@ -48,7 +48,8 @@ async def add_judgment(
     await db.execute(
         text(
             """
-            INSERT INTO relevance_judgments (dataset_id, query, paper_id, relevance, annotator, source)
+            INSERT INTO relevance_judgments
+                (dataset_id, query, paper_id, relevance, annotator, source)
             VALUES (:did, :query, :pid, :rel, :annotator, :source)
             ON CONFLICT (dataset_id, query, paper_id, annotator)
             DO UPDATE SET relevance = EXCLUDED.relevance, judged_at = now()

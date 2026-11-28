@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import re
+from typing import Any
 
 
 def mmr_diversity_filter(
-    candidates: list[dict],
+    candidates: list[dict[str, Any]],
     lambda_param: float = 0.3,
     limit: int = 20,
-) -> list[dict]:
+) -> list[dict[str, Any]]:
     """
     Maximal Marginal Relevance (MMR) filter to promote diversity in recommendations.
     Penalizes candidates with very similar titles or abstracts to already selected ones.
@@ -15,7 +16,7 @@ def mmr_diversity_filter(
     if len(candidates) <= limit:
         return candidates
 
-    selected: list[dict] = [candidates[0]]
+    selected: list[dict[str, Any]] = [candidates[0]]
     remaining = candidates[1:]
 
     def tokenize(s: str) -> set[str]:

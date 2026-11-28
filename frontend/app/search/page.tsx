@@ -23,7 +23,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       errorMsg = res.error.message;
     } else {
       papers = res.data || [];
-      total = res.meta?.total || papers.length;
+      total = res.meta?.total ?? papers.length;
       liveSourced = res.meta?.live_sourced === true;
     }
   }

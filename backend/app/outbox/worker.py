@@ -89,7 +89,11 @@ async def process_outbox_batch() -> int:
                 elif entity_type == "chunk":
                     row = await db.execute(
                         text(
-                            "SELECT text, paper_id, page_number, section FROM document_chunks WHERE id = :id"
+                            """
+                            SELECT text, paper_id, page_number, section
+                            FROM document_chunks
+                            WHERE id = :id
+                            """
                         ),
                         {"id": entity_id},
                     )

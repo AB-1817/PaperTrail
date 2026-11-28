@@ -1,5 +1,5 @@
 # Web framework
-fastapi==0.115.5
+fastapi==0.165.0
 uvicorn[standard]==0.32.1
 
 # Database
@@ -9,11 +9,12 @@ aiosqlite>=0.20.0
 alembic==1.14.0
 
 # Auth / JWT
-PyJWT==2.10.0
-cryptography==43.0.3
+PyJWT==2.15.1
+cryptography==50.0.2
 
 # HTTP client (provider adapters, JWKS fetch)
 httpx==0.28.0
+defusedxml==0.7.1
 tenacity==9.0.0
 
 # Validation / settings
@@ -37,11 +38,11 @@ fastembed==0.9.1
 celery==5.4.0
 
 # Utilities
-python-multipart==0.0.12
+python-multipart==0.0.34
 python-ulid==3.0.0
 
 # Document parsing
-pypdf==5.1.0
+pypdf==6.21.4
 
 # Error monitoring (no-op unless SENTRY_DSN is set)
 sentry-sdk==2.19.2

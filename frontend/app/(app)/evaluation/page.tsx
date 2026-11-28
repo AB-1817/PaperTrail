@@ -13,10 +13,17 @@ interface Experiment {
   created_at: string;
 }
 
+interface MetricResult {
+  metric: string;
+  value: number | string;
+  k: number | null;
+  computed_at: string;
+}
+
 export default function EvaluationPage() {
   const [experiments, setExperiments] = useState<Experiment[]>([]);
   const [selectedExp, setSelectedExp] = useState<string | null>(null);
-  const [results, setResults] = useState<any[]>([]);
+  const [results, setResults] = useState<MetricResult[]>([]);
   const [loading, setLoading] = useState(true);
 
   async function loadExperiments() {

@@ -39,7 +39,7 @@ const config: Config = {
         error:      "#e33a22",
       },
       fontFamily: {
-        serif: ["var(--font-inter)", "'Fraunces'", "Georgia", "serif"],
+        serif: ["var(--font-inter)", "var(--font-fraunces)", "Georgia", "serif"],
         sans:  ["var(--font-inter)", "Inter", "system-ui", "sans-serif"],
       },
       borderRadius: {

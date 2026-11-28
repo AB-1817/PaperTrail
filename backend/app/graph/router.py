@@ -38,7 +38,13 @@ async def list_graph_topics(
 ) -> dict[str, Any]:
     rows = await db.execute(
         text(
-            "SELECT topic, count(*) as count FROM paper_topics GROUP BY topic ORDER BY count DESC LIMIT 50"
+            """
+            SELECT topic, count(*) as count
+            FROM paper_topics
+            GROUP BY topic
+            ORDER BY count DESC
+            LIMIT 50
+            """
         )
     )
     items = [dict(r) for r in rows.mappings()]

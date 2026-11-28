@@ -5,9 +5,18 @@
 export const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL || "http://127.0.0.1:8000";
 
+export interface ResponseMeta {
+  page?: number;
+  per_page?: number;
+  total?: number;
+  strategy?: string;
+  query?: string;
+  live_sourced?: boolean;
+}
+
 export interface ApiResponse<T> {
   data: T | null;
-  meta: Record<string, any> | null;
+  meta: ResponseMeta | null;
   error: { code: string; message: string; request_id: string } | null;
 }
 
@@ -29,6 +38,15 @@ export interface Paper {
   };
 }
 
+export interface PaperReference {
+  id: string;
+  citing_paper_id: string;
+  cited_paper_id: string | null;
+  doi_fallback: string | null;
+  cited_title: string | null;
+  cited_year: number | null;
+}
+
 async function request<T>(
   endpoint: string,
   options: RequestInit = {}
@@ -45,13 +63,13 @@ async function request<T>(
     });
     const json = await res.json();
     return json;
-  } catch (err: any) {
+  } catch (err) {
     return {
       data: null,
       meta: null,
       error: {
         code: "NETWORK_ERROR",
-        message: err.message || "Failed to connect to backend",
+        message: (err instanceof Error && err.message) || "Failed to connect to backend",
         request_id: "",
       },
     };
@@ -79,15 +97,17 @@ export async function searchPapers(
 }
 
 export async function getPaper(id: string): Promise<ApiResponse<Paper>> {
-  const res: any = await request<any>(`/api/v1/papers/${encodeURIComponent(id)}`);
-  if (res && res.id && !res.data) {
-    return { data: res as Paper, meta: null, error: null };
+  const res = await request<Paper>(`/api/v1/papers/${encodeURIComponent(id)}`);
+  // The paper detail route returns the object itself rather than the envelope.
+  const body = res as unknown as Partial<Paper> & Partial<ApiResponse<Paper>>;
+  if (body.id && !body.data) {
+    return { data: body as Paper, meta: null, error: null };
   }
   return res;
 }
 
-export async function getPaperReferences(id: string): Promise<ApiResponse<any[]>> {
-  return request<any[]>(`/api/v1/papers/${encodeURIComponent(id)}/references`);
+export async function getPaperReferences(id: string): Promise<ApiResponse<PaperReference[]>> {
+  return request<PaperReference[]>(`/api/v1/papers/${encodeURIComponent(id)}/references`);
 }
 
 export async function getPersonalizedRecommendations(

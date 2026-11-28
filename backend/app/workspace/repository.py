@@ -6,6 +6,8 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import affected_rows
+
 
 async def paper_exists(db: AsyncSession, paper_id: uuid.UUID) -> bool:
     row = await db.execute(text("SELECT 1 FROM papers WHERE id = :pid"), {"pid": str(paper_id)})
@@ -94,10 +96,10 @@ async def update_collection(
         updates.append("description = :desc")
         params["desc"] = description
 
-    await db.execute(
-        text(f"UPDATE collections SET {', '.join(updates)} WHERE id = :cid AND user_id = :uid"),
-        params,
-    )
+    # updates holds only literal column assignments; every value is a bind parameter.
+    assignments = ", ".join(updates)
+    statement = f"UPDATE collections SET {assignments} WHERE id = :cid AND user_id = :uid"  # noqa: S608
+    await db.execute(text(statement), params)
     await db.commit()
     return await get_collection(db, collection_id, user_id)
 
@@ -108,7 +110,7 @@ async def delete_collection(db: AsyncSession, collection_id: uuid.UUID, user_id:
         {"cid": str(collection_id), "uid": str(user_id)},
     )
     await db.commit()
-    return res.rowcount > 0
+    return affected_rows(res) > 0
 
 
 async def add_paper_to_collection(
@@ -142,7 +144,7 @@ async def remove_paper_from_collection(
         {"cid": str(collection_id), "pid": str(paper_id)},
     )
     await db.commit()
-    return res.rowcount > 0
+    return affected_rows(res) > 0
 
 
 # ── Saved Papers ────────────────────────────────────────────────────────────
@@ -170,7 +172,7 @@ async def unsave_paper(db: AsyncSession, user_id: uuid.UUID, paper_id: uuid.UUID
         {"uid": str(user_id), "pid": str(paper_id)},
     )
     await db.commit()
-    return res.rowcount > 0
+    return affected_rows(res) > 0
 
 
 async def list_saved_papers(
@@ -231,21 +233,18 @@ async def list_notes(
     per_page: int = 20,
 ) -> tuple[list[dict[str, Any]], int]:
     offset = (page - 1) * per_page
-    query = "SELECT * FROM notes WHERE user_id = :uid"
+    where = "WHERE user_id = :uid"
     params: dict[str, Any] = {"uid": str(user_id), "lim": per_page, "off": offset}
     if paper_id:
-        query += " AND paper_id = :pid"
+        where += " AND paper_id = :pid"
         params["pid"] = str(paper_id)
-    query += " ORDER BY updated_at DESC LIMIT :lim OFFSET :off"
 
-    rows = await db.execute(text(query), params)
+    # `where` is built from literals only; every value is a bind parameter.
+    page_sql = f"SELECT * FROM notes {where} ORDER BY updated_at DESC LIMIT :lim OFFSET :off"  # noqa: S608
+    rows = await db.execute(text(page_sql), params)
     items = [dict(r) for r in rows.mappings()]
-    count_row = await db.execute(
-        text(
-            f"SELECT count(*) FROM notes WHERE user_id = :uid {'AND paper_id = :pid' if paper_id else ''}"
-        ),
-        params,
-    )
+    count_sql = f"SELECT count(*) FROM notes {where}"  # noqa: S608
+    count_row = await db.execute(text(count_sql), params)
     total = count_row.scalar() or 0
     return items, total
 
@@ -256,7 +255,7 @@ async def delete_note(db: AsyncSession, note_id: uuid.UUID, user_id: uuid.UUID) 
         {"nid": str(note_id), "uid": str(user_id)},
     )
     await db.commit()
-    return res.rowcount > 0
+    return affected_rows(res) > 0
 
 
 # ── Reading Progress ────────────────────────────────────────────────────────

@@ -1,7 +1,8 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
+from typing import Any
 
 import structlog
 
@@ -65,7 +66,10 @@ class SemanticScholarAdapter:
         settings = get_settings()
         url = f"https://api.semanticscholar.org/graph/v1/paper/{paper_id}"
         params = {
-            "fields": "paperId,externalIds,title,abstract,authors,year,venue,openAccessPdf,fieldsOfStudy",
+            "fields": (
+                "paperId,externalIds,title,abstract,authors,year,venue,"
+                "openAccessPdf,fieldsOfStudy"
+            ),
         }
         headers = {}
         if settings.semantic_scholar_api_key:
@@ -78,7 +82,7 @@ class SemanticScholarAdapter:
             logger.warning("semantic_scholar_id_lookup_failed", paper_id=paper_id, error=str(exc))
             return None
 
-    def _parse_item(self, item: dict) -> NormalizedPaper | None:
+    def _parse_item(self, item: dict[str, Any]) -> NormalizedPaper | None:
         title = strip_markup(item.get("title") or "")
         if not title:
             return None
@@ -124,7 +128,7 @@ class SemanticScholarAdapter:
             source_provider=self.name,
             provider_id=str(item.get("paperId", "")),
             raw_metadata=item,
-            fetched_at=datetime.now(timezone.utc),
+            fetched_at=datetime.now(UTC),
             has_abstract=abstract is not None,
             has_references=False,
             has_full_text_url=oa_url is not None,

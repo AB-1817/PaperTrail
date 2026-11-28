@@ -50,7 +50,12 @@ async def trigger_ingestion(
             VALUES (:id, :provider, :query, 'pending', :uid)
             """
         ),
-        {"id": job_id, "provider": body.provider, "query": body.query, "uid": str(current_user.user_id)},
+        {
+            "id": job_id,
+            "provider": body.provider,
+            "query": body.query,
+            "uid": str(current_user.user_id),
+        },
     )
     await db.commit()
 
@@ -103,7 +108,14 @@ async def list_jobs(
 ) -> dict[str, Any]:
     offset = (page - 1) * per_page
     rows = await db.execute(
-        text("SELECT * FROM ingestion_jobs WHERE user_id = :uid ORDER BY created_at DESC LIMIT :lim OFFSET :off"),
+        text(
+            """
+            SELECT * FROM ingestion_jobs
+            WHERE user_id = :uid
+            ORDER BY created_at DESC
+            LIMIT :lim OFFSET :off
+            """
+        ),
         {"uid": str(current_user.user_id), "lim": per_page, "off": offset},
     )
     items = [dict(r) for r in rows.mappings()]

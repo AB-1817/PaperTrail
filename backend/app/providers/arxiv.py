@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import re
 import xml.etree.ElementTree as ET
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 import structlog
+from defusedxml.ElementTree import fromstring as safe_fromstring
 
 from app.ingestion.normalizer import normalize_doi, strip_markup
 from app.providers.base import (
@@ -41,7 +42,7 @@ class ArXivAdapter:
 
         try:
             raw_xml = await self.http.get_text(url, params=params)
-            root = ET.fromstring(raw_xml)
+            root = safe_fromstring(raw_xml)
         except Exception as exc:
             logger.error("arxiv_search_failed", query=query, error=str(exc))
             return []
@@ -68,7 +69,7 @@ class ArXivAdapter:
         }
         try:
             raw_xml = await self.http.get_text(url, params=params)
-            root = ET.fromstring(raw_xml)
+            root = safe_fromstring(raw_xml)
             entry = root.find("atom:entry", ATOM_NS)
             if entry is None:
                 return None
@@ -85,11 +86,11 @@ class ArXivAdapter:
         # Arxiv identifier e.g. "http://arxiv.org/abs/2301.00001v1" -> "2301.00001"
         arxiv_id = raw_id.split("/abs/")[-1].split("v")[0]
 
-        title = strip_markup(entry.findtext("atom:title", default="Untitled", namespaces=ATOM_NS))
-        title = re.sub(r"\s+", " ", title).strip()
+        title = strip_markup(entry.findtext("atom:title", default="", namespaces=ATOM_NS))
+        if not title:
+            return None
 
-        abstract = entry.findtext("atom:summary", default="", namespaces=ATOM_NS)
-        abstract = strip_markup(abstract)
+        abstract = strip_markup(entry.findtext("atom:summary", default="", namespaces=ATOM_NS))
 
         published_str = entry.findtext("atom:published", default="", namespaces=ATOM_NS)
         year: int | None = None
@@ -141,7 +142,7 @@ class ArXivAdapter:
             source_provider=self.name,
             provider_id=arxiv_id,
             raw_metadata={"raw_id": raw_id, "arxiv_id": arxiv_id},
-            fetched_at=datetime.now(timezone.utc),
+            fetched_at=datetime.now(UTC),
             has_abstract=bool(abstract),
             has_references=False,
             has_full_text_url=True,

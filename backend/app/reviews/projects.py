@@ -6,6 +6,8 @@ from typing import Any
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.db import affected_rows
+
 
 async def create_review(
     db: AsyncSession, user_id: uuid.UUID, title: str, description: str | None
@@ -101,7 +103,7 @@ async def remove_paper_from_review(
         {"rid": str(review_id), "pid": str(paper_id)},
     )
     await db.commit()
-    return res.rowcount > 0
+    return affected_rows(res) > 0
 
 
 async def get_review_papers(

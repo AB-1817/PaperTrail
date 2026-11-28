@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, use } from "react";
+import { useCallback, useEffect, useState, use } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
@@ -12,16 +12,34 @@ const SECTIONS = [
   "similarities", "contradictions", "limitations", "gaps", "future_directions",
 ];
 
+interface Review {
+  title: string;
+  description: string | null;
+}
+
+interface ReviewPaper {
+  id: string;
+  title: string;
+  year: number | null;
+  venue: string | null;
+}
+
+interface ReviewSection {
+  section_type: string;
+  content: string | null;
+  is_abstract_only: boolean;
+}
+
 export default function ReviewDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
 
-  const [review, setReview] = useState<any>(null);
-  const [papers, setPapers] = useState<any[]>([]);
-  const [sections, setSections] = useState<any[]>([]);
+  const [review, setReview] = useState<Review | null>(null);
+  const [papers, setPapers] = useState<ReviewPaper[]>([]);
+  const [sections, setSections] = useState<ReviewSection[]>([]);
   const [activeTab, setActiveTab] = useState<"sections" | "papers">("sections");
   const [generating, setGenerating] = useState<string | null>(null);
 
-  async function loadData() {
+  const loadData = useCallback(async () => {
     const supabase = createClient();
     const { data: s } = await supabase.auth.getSession();
     const token = s.session?.access_token;
@@ -36,9 +54,9 @@ export default function ReviewDetailPage({ params }: { params: Promise<{ id: str
     setReview(rJson);
     setPapers(pJson.data || []);
     setSections(sJson.data || []);
-  }
+  }, [id]);
 
-  useEffect(() => { loadData(); }, [id]);
+  useEffect(() => { loadData(); }, [loadData]);
 
   async function handleGenerate(sectionType: string) {
     setGenerating(sectionType);

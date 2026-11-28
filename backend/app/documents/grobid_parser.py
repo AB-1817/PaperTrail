@@ -1,10 +1,10 @@
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import httpx
 import structlog
+from defusedxml.ElementTree import fromstring as safe_fromstring
 
 from app.documents.parser_interface import ParsedDocument, ParsedSection
 
@@ -25,7 +25,7 @@ class GROBIDParser:
             response = httpx.post(url, files=files, timeout=60.0)
             response.raise_for_status()
 
-        root = ET.fromstring(response.text)
+        root = safe_fromstring(response.text)
         ns = {"tei": "http://www.tei-c.org/ns/1.0"}
 
         title_elem = root.find(".//tei:titleStmt/tei:title", ns)

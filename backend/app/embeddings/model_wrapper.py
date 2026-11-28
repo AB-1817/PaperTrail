@@ -2,8 +2,12 @@ from __future__ import annotations
 
 import hashlib
 import math
+from typing import TYPE_CHECKING
 
 import structlog
+
+if TYPE_CHECKING:
+    from fastembed import TextEmbedding
 
 logger = structlog.get_logger(__name__)
 
@@ -25,7 +29,7 @@ def hash_embed(text: str, dimensions: int = 768) -> list[float]:
     return [v / norm for v in vector]
 
 
-def _get_fastembed_model():
+def _get_fastembed_model() -> TextEmbedding | None:
     global _fastembed_model, _fastembed_failed
     if _fastembed_model is not None:
         return _fastembed_model
@@ -33,6 +37,7 @@ def _get_fastembed_model():
         return None
     try:
         from fastembed import TextEmbedding
+
         _fastembed_model = TextEmbedding(model_name="BAAI/bge-base-en-v1.5")
         logger.info("fastembed_model_loaded", model="BAAI/bge-base-en-v1.5")
         return _fastembed_model

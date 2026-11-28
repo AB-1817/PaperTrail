@@ -74,9 +74,8 @@ async def update_me(
         set_clauses.append("interests = :interests")
         updates["interests"] = body.interests
 
-    await db.execute(
-        text(f"UPDATE profiles SET {', '.join(set_clauses)} WHERE id = :uid"),
-        updates,
-    )
+    # set_clauses holds only literal column assignments; every value is a bind parameter.
+    statement = f"UPDATE profiles SET {', '.join(set_clauses)} WHERE id = :uid"  # noqa: S608
+    await db.execute(text(statement), updates)
 
     return await get_me(current_user=current_user, db=db)

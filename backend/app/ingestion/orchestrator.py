@@ -44,7 +44,9 @@ async def run_ingestion(
     async with AsyncSessionLocal() as db:
         # Set status to running
         await db.execute(
-            text("UPDATE ingestion_jobs SET status = 'running', started_at = now() WHERE id = :jid"),
+            text(
+                "UPDATE ingestion_jobs SET status = 'running', started_at = now() WHERE id = :jid"
+            ),
             {"jid": job_id},
         )
         await db.commit()
@@ -61,7 +63,11 @@ async def run_ingestion(
             errors.append(f"Provider search failed: {exc}")
             await db.execute(
                 text(
-                    "UPDATE ingestion_jobs SET status = 'failed', errors = :errors, completed_at = now() WHERE id = :jid"
+                    """
+                    UPDATE ingestion_jobs
+                    SET status = 'failed', errors = :errors, completed_at = now()
+                    WHERE id = :jid
+                    """
                 ),
                 {"jid": job_id, "errors": json.dumps(errors)},
             )
@@ -104,7 +110,8 @@ async def run_ingestion(
                     await db.execute(
                         text(
                             """
-                            INSERT INTO paper_sources (paper_id, provider, provider_id, raw_metadata)
+                            INSERT INTO paper_sources
+                                (paper_id, provider, provider_id, raw_metadata)
                             VALUES (:pid, :prov, :pvid, :raw)
                             ON CONFLICT (provider, provider_id) DO NOTHING
                             """
@@ -122,8 +129,14 @@ async def run_ingestion(
                     await db.execute(
                         text(
                             """
-                            INSERT INTO papers (id, doi, title, abstract, year, venue, volume, issue, open_access, oa_url, has_abstract, has_references)
-                            VALUES (:id, :doi, :title, :abstract, :year, :venue, :volume, :issue, :oa, :oa_url, :has_abs, :has_refs)
+                            INSERT INTO papers (
+                                id, doi, title, abstract, year, venue, volume, issue,
+                                open_access, oa_url, has_abstract, has_references
+                            )
+                            VALUES (
+                                :id, :doi, :title, :abstract, :year, :venue, :volume, :issue,
+                                :oa, :oa_url, :has_abs, :has_refs
+                            )
                             ON CONFLICT (doi) DO NOTHING
                             """
                         ),
@@ -146,7 +159,8 @@ async def run_ingestion(
                     await db.execute(
                         text(
                             """
-                            INSERT INTO paper_sources (paper_id, provider, provider_id, raw_metadata)
+                            INSERT INTO paper_sources
+                                (paper_id, provider, provider_id, raw_metadata)
                             VALUES (:pid, :prov, :pvid, :raw)
                             ON CONFLICT (provider, provider_id) DO NOTHING
                             """
@@ -215,7 +229,9 @@ async def run_ingestion(
                             doi=paper.doi,
                             title_norm=normalize_title(paper.title),
                             year=paper.year,
-                            first_author_family=paper.authors[0].family_name if paper.authors else None,
+                            first_author_family=paper.authors[0].family_name
+                            if paper.authors
+                            else None,
                         )
                     )
                     inserted_count += 1

@@ -88,6 +88,7 @@ async def list_papers(
 
 async def get_paper_by_doi(db: AsyncSession, doi: str) -> dict[str, Any] | None:
     from app.ingestion.normalizer import normalize_doi
+
     normalized = normalize_doi(doi)
     if not normalized:
         return None

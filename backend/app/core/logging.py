@@ -65,4 +65,5 @@ def configure_logging() -> None:
 
 
 def get_logger(name: str) -> structlog.stdlib.BoundLogger:
-    return structlog.get_logger(name)  # type: ignore[return-value]
+    logger: structlog.stdlib.BoundLogger = structlog.get_logger(name)
+    return logger

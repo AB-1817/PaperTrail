@@ -4,7 +4,14 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
-import { getPaper, getPaperReferences, queryRAG, RAGResult } from "@/lib/api/client";
+import {
+  getPaper,
+  getPaperReferences,
+  queryRAG,
+  type Paper,
+  type PaperReference,
+  type RAGResult,
+} from "@/lib/api/client";
 import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 
@@ -32,8 +39,8 @@ export default function PaperDetailPage() {
   const id = params?.id;
   const paperId = decodeURIComponent(Array.isArray(id) ? id.join("/") : id ?? "");
 
-  const [paper, setPaper] = useState<any>(null);
-  const [references, setReferences] = useState<any[]>([]);
+  const [paper, setPaper] = useState<Paper | null>(null);
+  const [references, setReferences] = useState<PaperReference[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [abstractExpanded, setAbstractExpanded] = useState(false);
   const [citationsExpanded, setCitationsExpanded] = useState(false);
@@ -47,8 +54,8 @@ export default function PaperDetailPage() {
 
   useEffect(() => {
     async function load() {
-      const res: any = await getPaper(paperId);
-      const p = res?.data || (res?.id ? res : null);
+      const res = await getPaper(paperId);
+      const p = res.data;
       if (!p) { setNotFound(true); return; }
       setPaper(p);
       const refRes = await getPaperReferences(paperId);
@@ -184,7 +191,7 @@ export default function PaperDetailPage() {
             {/* RAG Research Assistant */}
             <div id="rag" className="card mb-6">
               <p className="eyebrow text-ash mb-1">Research Assistant</p>
-              <p className="text-xs text-mute mb-4">Ask a question grounded in this paper's indexed content.</p>
+              <p className="text-xs text-mute mb-4">Ask a question grounded in this paper&apos;s indexed content.</p>
 
               {isSignedIn === false ? (
                 <div className="flex items-center justify-between gap-4 p-3 rounded-lg border border-hairline bg-surface">

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Callable
 
 
 def cosine(left: list[float], right: list[float]) -> float:
@@ -17,7 +18,7 @@ def cosine(left: list[float], right: list[float]) -> float:
 def dense_rank(
     query: str,
     documents: list[tuple[str, str]],
-    embed,
+    embed: Callable[[list[str]], list[list[float]]],
 ) -> list[tuple[str, float]]:
     if not documents:
         return []
