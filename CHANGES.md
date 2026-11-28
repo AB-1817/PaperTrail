@@ -8,6 +8,31 @@
 - New five-minute demonstration script (docs/DEMO.md) that uses only real data.
 - `.env.example` lists the language model providers and the rate and reranking limits.
 
+### Recorded run: fresh clone of `c49018d`, new Python 3.12 environment
+```
+pip install -r requirements.txt -r requirements-dev.txt : exit 0
+ruff check, ruff format --check                         : clean (169 files)
+mypy app                                                : no issues in 113 source files
+pytest (CI=1)                                           : 441 passed
+pip-audit                                               : no known vulnerabilities
+npm ci, type-check, lint, build                         : exit 0
+npm audit --audit-level=high                            : 0 vulnerabilities
+docker build of the backend; model cache writable       : exit 0
+all 13 migrations on an empty PostgreSQL 15.20          : applied
+docker compose up: backend, Qdrant, Redis               : readiness 200, database ok
+gitleaks detect (history of this branch)                : 23 commits, no leaks
+python e2e/stack.py                                     : 11 passed
+```
+The migration and Compose checks used throwaway databases with a stand-in for Supabase's own
+schemas.
+
+### Not done or not verified
+- `supabase db reset`, part of the work plan's final check, was not run: it erases a local
+  database.
+- The Compose worker service was not started; it downloads about 2 GB of models.
+- Nothing has been pushed, so the GitHub workflows have never run.
+- The demonstration script has not been rehearsed.
+
 ## Audit remediation, Phase 9 (security) — 28 November 2026
 
 ### Changed

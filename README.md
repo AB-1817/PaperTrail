@@ -328,11 +328,11 @@ These test the API. The graph page has no browser test.
 
 | Criterion | Status | Evidence |
 | --- | --- | --- |
-| All browser tests pass | Met | Recorded run (CHANGES.md, Phase 8) |
+| All browser tests pass | Met | Recorded run (CHANGES.md, Phase 10) |
 | No high-severity dependency vulnerabilities | Met | `pip-audit` and `npm audit` (CHANGES.md, Phase 9) |
 | Readiness returns 200 in production | Not done | Not deployed |
 | Documentation complete and accurate | Not done | No automated check |
-| CI passes on a clean checkout | Not done | The workflows have never run on GitHub |
+| CI passes on a clean checkout | Not done | The same checks pass on a fresh copy on one laptop (CHANGES.md, Phase 10); the GitHub workflows have never run |
 
 ## Known limits
 
