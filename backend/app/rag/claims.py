@@ -45,6 +45,12 @@ def _is_statement(text: str, has_citation: bool) -> bool:
     return text.rstrip(".") != INSUFFICIENT_PHRASE.rstrip(".")
 
 
+def split_sentences(passage: str) -> list[str]:
+    """The sentences of a source passage, split like those of an answer."""
+    held = _ABBREVIATIONS.sub(lambda m: m[0].replace(".", _DOT), " ".join(passage.split()))
+    return [s.replace(_DOT, ".") for s in _SENTENCE_BREAK.split(held) if s]
+
+
 def split_claims(answer: str) -> list[Claim]:
     citations: list[Citation] = []
 

@@ -12,6 +12,7 @@ from app.rag.validators import (
     check_structure,
     find_quote,
     premise_window,
+    quoted_sentences,
 )
 
 PASSAGE = (
@@ -127,6 +128,68 @@ def test_semantic_verdicts(
     )
     assert result.semantic_valid is supports
     assert result.validation_method == "nli:fixed"
+
+
+ABSTRACT = (
+    "We study sequence models. Prior work, e.g. Smith et al. 2015, used recurrence. "
+    "The proposed encoder relies solely on attention mechanisms. It trains faster."
+)
+ATTENTION = "The proposed encoder relies solely on attention mechanisms."
+
+
+def test_the_quoted_sentence_is_found_among_the_others() -> None:
+    assert quoted_sentences(ABSTRACT, QUOTE) == ATTENTION
+    # An abbreviation does not end a sentence.
+    assert quoted_sentences(ABSTRACT, "Prior work, e.g. Smith et al. 2015") == (
+        "Prior work, e.g. Smith et al. 2015, used recurrence."
+    )
+    # A quote across a sentence end takes both sentences.
+    assert quoted_sentences(ABSTRACT, "on attention mechanisms. It trains") == (
+        f"{ATTENTION} It trains faster."
+    )
+    assert quoted_sentences(ABSTRACT, "words that are not there") is None
+    assert quoted_sentences(ABSTRACT, None) is None
+
+
+class PerPremiseNLI:
+    """Answers by premise, and records what it was asked."""
+
+    model_id = "per-premise"
+
+    def __init__(self, short: str, long: str) -> None:
+        self.verdicts = {True: short, False: long}
+        self.premises: list[str] = []
+
+    def scores(self, premise: str, hypothesis: str) -> dict[str, float]:
+        self.premises.append(premise)
+        verdict = self.verdicts[premise == ATTENTION]
+        return {
+            label: 0.9 if label == verdict else 0.05
+            for label in ("entailment", "neutral", "contradiction")
+        }
+
+
+@pytest.mark.parametrize(
+    ("short", "long", "supports", "contradicts", "asked"),
+    [
+        # Support in the quoted sentence is not lost in the longer passage.
+        ("entailment", "neutral", True, False, 1),
+        # A contradiction there is not overturned by the rest of the passage.
+        ("contradiction", "entailment", False, True, 1),
+        # Left open by the sentence: the surrounding passage decides.
+        ("neutral", "entailment", True, False, 2),
+        ("neutral", "neutral", False, False, 2),
+    ],
+)
+def test_the_quoted_sentence_is_asked_before_the_passage(
+    short: str, long: str, supports: bool, contradicts: bool, asked: int
+) -> None:
+    model = PerPremiseNLI(short, long)
+
+    result = check_meaning(model, "claim", ABSTRACT, QUOTE)
+
+    assert (result.supports, result.contradicts) == (supports, contradicts)
+    assert model.premises == [ATTENTION, ABSTRACT][:asked]
 
 
 def test_a_long_passage_is_cut_around_the_quote() -> None:

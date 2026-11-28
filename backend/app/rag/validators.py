@@ -17,7 +17,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.documents.access import VISIBLE_DOCUMENT_SQL
 from app.embeddings.models import NLIModel
-from app.rag.claims import Citation
+from app.rag.claims import Citation, split_sentences
 from app.rag.evidence import Evidence
 
 MIN_QUOTE_WORDS = 4
@@ -164,11 +164,44 @@ def premise_window(passage: str, quote: str | None) -> str:
     return " ".join(words[start : start + _PREMISE_WORDS])
 
 
-def check_meaning(model: NLIModel, claim: str, passage: str, quote: str | None) -> SemanticResult:
-    scores = model.scores(premise_window(passage, quote), claim)
+def quoted_sentences(passage: str, quote: str | None) -> str | None:
+    """The sentence or sentences of the passage that hold the quoted words."""
+    position = find_quote(quote, passage) if quote else None
+    if quote is None or position is None:
+        return None
+    end = position + len(normalize_passage(quote).split())
+    chosen, start = [], 0
+    for sentence in split_sentences(passage):
+        stop = start + len(normalize_passage(sentence).split())
+        if start < end and stop > position:
+            chosen.append(sentence)
+        start = stop
+    return " ".join(chosen) or None
+
+
+def _judge(model: NLIModel, premise: str, claim: str) -> tuple[dict[str, float], bool, bool]:
+    scores = model.scores(premise, claim)
     best = max(scores, key=lambda label: scores[label])
     supports = best == "entailment" and scores["entailment"] >= ENTAILMENT_THRESHOLD
-    contradicts = best == "contradiction"
+    return scores, supports, best == "contradiction"
+
+
+def check_meaning(model: NLIModel, claim: str, passage: str, quote: str | None) -> SemanticResult:
+    """Does the passage support the claim?
+
+    The quoted sentences are asked first, and the passage around them only if they leave
+    the question open. The model was trained on short premises and misses support inside a
+    long one, even for a sentence copied from it.
+    """
+    window = premise_window(passage, quote)
+    focused = quoted_sentences(passage, quote)
+    premises = [window]
+    if focused and focused.split() != window.split():
+        premises.insert(0, premise_window(focused, quote))
+    for premise in premises:
+        scores, supports, contradicts = _judge(model, premise, claim)
+        if supports or contradicts:
+            break
     return SemanticResult(
         entailment_score=round(scores["entailment"], 4),
         contradiction_score=round(scores["contradiction"], 4),
