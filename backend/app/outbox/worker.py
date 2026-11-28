@@ -1,163 +1,281 @@
+"""Moves queued rows into Qdrant, and keeps the index consistent with PostgreSQL."""
+
 from __future__ import annotations
 
 import asyncio
+import time
+from collections.abc import Awaitable, Callable
 from typing import Any
 
-import httpx
 import structlog
-from qdrant_client import QdrantClient
-from qdrant_client.models import Distance, PointStruct, VectorParams
+from qdrant_client import models
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.core.config import get_settings
-from app.core.db import AsyncSessionLocal
-from app.embeddings.model_wrapper import embed_texts
-from app.outbox import indexing_queue
+from app.embeddings.models import ModelProvider, get_model_provider
+from app.outbox import indexing_queue as queue
+from app.outbox.indexing_queue import QueueItem
+from app.search.index import (
+    ABSTRACTS,
+    CHUNKS,
+    DENSE,
+    SPARSE,
+    IndexUnavailableError,
+    VectorIndex,
+    get_vector_index,
+)
+from app.search.service import paper_text
 
 logger = structlog.get_logger(__name__)
 
+COLLECTIONS = {"paper": ABSTRACTS, "chunk": CHUNKS}
+BATCH_SIZE = 32
+RECONCILE_SECONDS = 24 * 3600
+RELEASE_SECONDS = 60
+IDLE_PAUSE_SECONDS = 5
+ERROR_PAUSE_SECONDS = 15
+SCHEMA_PAUSE_SECONDS = 300
 
-async def is_qdrant_available(settings: Any) -> bool:
-    try:
-        async with httpx.AsyncClient(timeout=2.0) as client:
-            response = await client.get(f"{settings.qdrant_url}/healthz")
-            return response.status_code == 200
-    except Exception:
-        return False
+_PAPERS = """
+    SELECT p.id AS point_id, p.id AS entity_id, p.title, p.abstract, p.doi, p.year,
+           p.open_access, p.has_abstract,
+           ARRAY(SELECT DISTINCT lower(topic) FROM paper_topics t WHERE t.paper_id = p.id)
+               AS topics,
+           ARRAY(SELECT a.name FROM paper_authors pa JOIN authors a ON a.id = pa.author_id
+                 WHERE pa.paper_id = p.id ORDER BY pa.position) AS author_names,
+           ARRAY(SELECT DISTINCT provider FROM paper_sources s WHERE s.paper_id = p.id)
+               AS source_providers
+    FROM papers p
+    WHERE p.id = ANY(CAST(:ids AS uuid[]))
+"""
+
+_CHUNKS = """
+    SELECT COALESCE(c.qdrant_id, c.id) AS point_id, c.id AS entity_id, c.document_id,
+           c.paper_id, c.text, c.page_number, c.section, c.chunk_index,
+           p.title AS paper_title, d.access_type
+    FROM document_chunks c
+    JOIN papers p ON p.id = c.paper_id
+    JOIN documents d ON d.id = c.document_id
+    WHERE c.id = ANY(CAST(:ids AS uuid[]))
+"""
+
+Action = Callable[[AsyncSession, str, list[str]], Awaitable[None]]
 
 
-async def process_outbox_batch() -> int:
-    """Process a single batch of pending outbox entries."""
-    settings = get_settings()
-    if not await is_qdrant_available(settings):
-        return 0
+def _paper_payload(row: Any) -> dict[str, Any]:
+    return {
+        "paper_id": str(row.entity_id),
+        "doi": row.doi,
+        "title": row.title,
+        "year": row.year,
+        "open_access": row.open_access,
+        "topics": list(row.topics),
+        "author_names": list(row.author_names),
+        "source_providers": list(row.source_providers),
+        "has_abstract": row.has_abstract,
+    }
 
-    qdrant = QdrantClient(url=settings.qdrant_url, api_key=settings.qdrant_api_key or None)
-    collection_name = "paper_abstracts"
-    try:
-        qdrant.get_collection(collection_name)
-    except Exception:
-        qdrant.create_collection(
-            collection_name=collection_name,
-            vectors_config=VectorParams(
-                size=settings.embedding_dimensions,
-                distance=Distance.COSINE,
-            ),
-        )
 
-    async with AsyncSessionLocal() as db:
-        pending_items = await indexing_queue.fetch_pending(db, limit=20)
-        if not pending_items:
+def _chunk_payload(row: Any) -> dict[str, Any]:
+    return {
+        "chunk_id": str(row.entity_id),
+        "document_id": str(row.document_id),
+        "paper_id": str(row.paper_id),
+        "paper_title": row.paper_title,
+        "page_number": row.page_number,
+        "section": row.section,
+        "chunk_index": row.chunk_index,
+        "access_type": row.access_type,
+    }
+
+
+class Indexer:
+    def __init__(
+        self,
+        sessions: async_sessionmaker[AsyncSession],
+        index: VectorIndex,
+        provider: ModelProvider,
+    ) -> None:
+        self.sessions = sessions
+        self.index = index
+        self.provider = provider
+
+    def version(self, entity_type: str) -> str:
+        return self.index.version(COLLECTIONS[entity_type], self.provider.dense().model_id)
+
+    async def prepare(self) -> bool:
+        """Ensure the collections exist. True when one had to be created."""
+        created = await self.index.ensure_collections()
+        if created:
+            async with self.sessions() as db:
+                for entity_type, base in COLLECTIONS.items():
+                    if base in created:
+                        await queue.forget_index_version(db, self.version(entity_type))
+        return bool(created)
+
+    async def reconcile(self) -> int:
+        queued = 0
+        async with self.sessions() as db:
+            for entity_type in COLLECTIONS:
+                queued += await queue.reconcile(db, entity_type, self.version(entity_type))
+        if queued:
+            logger.info("outbox_reconciled", queued=queued)
+        return queued
+
+    async def release_stale(self) -> int:
+        async with self.sessions() as db:
+            released = await queue.release_stale(db)
+        if released:
+            logger.warning("outbox_released_stale_claims", rows=released)
+        return released
+
+    async def process_batch(self, limit: int = BATCH_SIZE) -> int:
+        """Claim and apply one batch. Returns the number of rows claimed."""
+        async with self.sessions() as db:
+            claimed = await queue.claim(db, limit)
+            # Several rows for one entity are one piece of work; the newest wins.
+            grouped: dict[tuple[str, str], list[QueueItem]] = {}
+            for item in claimed:
+                grouped.setdefault((item.entity_type, item.entity_id), []).append(item)
+
+            completed = 0
+            for entity_type in COLLECTIONS:
+                work = {key[1]: rows for key, rows in grouped.items() if key[0] == entity_type}
+                deletes = {i: r for i, r in work.items() if r[-1].operation == "delete"}
+                upserts = {i: r for i, r in work.items() if r[-1].operation == "upsert"}
+                completed += await self._apply(db, entity_type, deletes, self._delete)
+                completed += await self._apply(db, entity_type, upserts, self._upsert)
+            if claimed:
+                logger.info("outbox_batch", claimed=len(claimed), completed=completed)
+            return len(claimed)
+
+    async def _apply(
+        self,
+        db: AsyncSession,
+        entity_type: str,
+        work: dict[str, list[QueueItem]],
+        action: Action,
+    ) -> int:
+        if not work:
             return 0
+        try:
+            await action(db, entity_type, list(work))
+        except Exception as exc:
+            await db.rollback()
+            if len(work) > 1:
+                # Retry one at a time so a single bad row does not fail the others.
+                done = 0
+                for entity_id, rows in work.items():
+                    done += await self._apply(db, entity_type, {entity_id: rows}, action)
+                return done
+            rows = next(iter(work.values()))
+            logger.warning(
+                "outbox_item_failed",
+                entity_type=entity_type,
+                entity_id=rows[0].entity_id,
+                attempts=rows[-1].attempts,
+                error=str(exc),
+            )
+            await queue.mark_failed(db, rows, f"{type(exc).__name__}: {exc}")
+            return 0
+        ids = [item.id for rows in work.values() for item in rows]
+        await queue.mark_done(db, ids, self.version(entity_type))
+        return len(ids)
 
-        processed = 0
-        for item in pending_items:
-            item_id = str(item["id"])
-            entity_id = str(item["entity_id"])
-            entity_type = item["entity_type"]
-            operation = item["operation"]
+    async def _delete(self, db: AsyncSession, entity_type: str, ids: list[str]) -> None:
+        await self.index.delete(COLLECTIONS[entity_type], ids)
 
-            await indexing_queue.mark_processing(db, item_id)
+    async def _upsert(self, db: AsyncSession, entity_type: str, ids: list[str]) -> None:
+        is_paper = entity_type == "paper"
+        result = await db.execute(text(_PAPERS if is_paper else _CHUNKS), {"ids": ids})
+        rows = result.fetchall()
+        await db.commit()
+        # A row deleted since it was queued must not stay in the index.
+        found = {str(row.entity_id) for row in rows}
+        await self.index.delete(COLLECTIONS[entity_type], [i for i in ids if i not in found])
+        if not rows:
+            return
 
-            try:
-                if operation == "delete":
-                    qdrant.delete(
-                        collection_name=collection_name,
-                        points_selector=[entity_id],
-                    )
-                elif entity_type == "paper":
-                    row = await db.execute(
-                        text("SELECT title, abstract FROM papers WHERE id = :id"),
-                        {"id": entity_id},
-                    )
-                    paper = row.mappings().first()
-                    if paper:
-                        doc_text = f"{paper['title']}\n{paper['abstract'] or ''}"
-                        vector = embed_texts(
-                            [doc_text],
-                            backend=settings.embedding_backend,
-                            dimensions=settings.embedding_dimensions,
-                        )[0]
-                        qdrant.upsert(
-                            collection_name=collection_name,
-                            points=[
-                                PointStruct(
-                                    id=entity_id, vector=vector, payload={"entity_type": "paper"}
-                                )
-                            ],
-                        )
-                elif entity_type == "chunk":
-                    row = await db.execute(
-                        text(
-                            """
-                            SELECT text, paper_id, page_number, section
-                            FROM document_chunks
-                            WHERE id = :id
-                            """
-                        ),
-                        {"id": entity_id},
-                    )
-                    chunk = row.mappings().first()
-                    if chunk:
-                        vector = embed_texts(
-                            [chunk["text"]],
-                            backend=settings.embedding_backend,
-                            dimensions=settings.embedding_dimensions,
-                        )[0]
-                        qdrant.upsert(
-                            collection_name=collection_name,
-                            points=[
-                                PointStruct(
-                                    id=entity_id,
-                                    vector=vector,
-                                    payload={
-                                        "entity_type": "chunk",
-                                        "paper_id": str(chunk["paper_id"]),
-                                        "page_number": chunk["page_number"],
-                                        "section": chunk["section"],
-                                    },
-                                )
-                            ],
-                        )
+        texts = [paper_text(r.title, r.abstract) if is_paper else r.text for r in rows]
+        dense = await asyncio.to_thread(lambda: self.provider.dense().documents(texts))
+        sparse = await asyncio.to_thread(lambda: self.provider.sparse().documents(texts))
+        payload = _paper_payload if is_paper else _chunk_payload
+        points = [
+            models.PointStruct(
+                id=str(row.point_id),
+                vector={
+                    DENSE: vector,
+                    SPARSE: models.SparseVector(indices=terms.indices, values=terms.values),
+                },
+                payload=payload(row),
+            )
+            for row, vector, terms in zip(rows, dense, sparse, strict=True)
+        ]
+        await self.index.upsert(COLLECTIONS[entity_type], points)
+        if not is_paper:
+            await db.execute(
+                text(
+                    "UPDATE document_chunks SET qdrant_id = id "
+                    "WHERE id = ANY(CAST(:ids AS uuid[])) AND qdrant_id IS NULL"
+                ),
+                {"ids": list(found)},
+            )
+            await db.commit()
 
-                await indexing_queue.mark_done(db, item_id)
-                processed += 1
-            except Exception as exc:
-                logger.error("outbox_processing_item_error", item_id=item_id, error=str(exc))
-                await indexing_queue.mark_failed(db, item_id, str(exc))
 
-        return processed
+async def queue_ready(sessions: async_sessionmaker[AsyncSession]) -> bool:
+    """Whether the migration that adds claims and index versions has been applied."""
+    async with sessions() as db:
+        row = await db.execute(
+            text(
+                "SELECT EXISTS (SELECT 1 FROM information_schema.columns "
+                "WHERE table_schema = 'public' AND table_name = 'qdrant_indexing_queue' "
+                "AND column_name = 'index_version')"
+            )
+        )
+        return bool(row.scalar())
 
 
 async def outbox_worker_loop() -> None:
     """Background polling loop for durable outbox processing."""
+    from app.core.db import AsyncSessionLocal
+
+    indexer = Indexer(AsyncSessionLocal, get_vector_index(), get_model_provider())
     logger.info("outbox_worker_loop_started")
-    unavailable_notified = False
+    next_reconcile = next_release = 0.0
+    schema_checked = index_down = False
     while True:
         try:
-            settings = get_settings()
-            if not await is_qdrant_available(settings):
-                if not unavailable_notified:
-                    logger.warning(
-                        "outbox_worker_qdrant_unavailable",
-                        qdrant_url=settings.qdrant_url,
-                        retry_in_seconds=15,
+            if not schema_checked:
+                if not await queue_ready(AsyncSessionLocal):
+                    logger.error(
+                        "outbox_waiting_for_migrations",
+                        missing="20261128000004_outbox_retries_and_index.sql",
                     )
-                    unavailable_notified = True
-                await asyncio.sleep(15)
-                continue
-
-            if unavailable_notified:
-                logger.info("outbox_worker_qdrant_recovered", qdrant_url=settings.qdrant_url)
-                unavailable_notified = False
-
-            count = await process_outbox_batch()
-            if count == 0:
-                await asyncio.sleep(5)
-            else:
-                await asyncio.sleep(0.5)
+                    await asyncio.sleep(SCHEMA_PAUSE_SECONDS)
+                    continue
+                schema_checked = True
+            # Before claiming, so an unreachable index does not use up attempts.
+            created = await indexer.prepare()
+            if index_down:
+                logger.info("outbox_index_recovered")
+                index_down = False
+            now = time.monotonic()
+            if now >= next_release:
+                await indexer.release_stale()
+                next_release = now + RELEASE_SECONDS
+            if created or now >= next_reconcile:
+                await indexer.reconcile()
+                next_reconcile = now + RECONCILE_SECONDS
+            if not await indexer.process_batch():
+                await asyncio.sleep(IDLE_PAUSE_SECONDS)
         except asyncio.CancelledError:
-            break
+            raise
+        except IndexUnavailableError as exc:
+            if not index_down:
+                logger.warning("outbox_index_unavailable", error=str(exc))
+                index_down = True
+            await asyncio.sleep(ERROR_PAUSE_SECONDS)
         except Exception as exc:
             logger.error("outbox_worker_error", error=str(exc))
-            await asyncio.sleep(5)
+            await asyncio.sleep(ERROR_PAUSE_SECONDS)

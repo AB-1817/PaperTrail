@@ -40,7 +40,7 @@ limiter = Limiter(key_func=get_remote_address, default_limits=["200/minute"])
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
-    from app.background import run_background_services
+    from app import background
     from app.core.sentry import init_sentry
 
     init_sentry()
@@ -48,7 +48,9 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:
         yield
         return
 
-    worker_task = asyncio.create_task(run_background_services())
+    # Refuse to start rather than run a worker that cannot index.
+    await background.load_index_models()
+    worker_task = asyncio.create_task(background.run_background_services())
     try:
         yield
     finally:

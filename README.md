@@ -11,6 +11,10 @@
 > **Production-grade academic discovery, verified literature synthesis, and citation intelligence.**  
 > PaperTrail combines multi-provider scholarly ingestion, hybrid reciprocal-rank retrieval, two-layer citation verification, and interactive citation network exploration into a single cohesive platform.
 
+> **Status:** this description is being checked against the code phase by phase. The search,
+> ingestion and indexing sections are current. Treat other claims as targets until
+> [CHANGES.md](CHANGES.md) records them as done.
+
 ---
 
 ## Table of Contents
@@ -46,7 +50,7 @@ Academic discovery systems suffer from two core failure modes:
 2. **The Unverified Synthesis Problem**: Modern Large Language Model (LLM) interfaces for literature synthesis routinely hallucinate citations, attribute claims to papers that never made them, or blend real paper metadata with fabricated findings.
 
 **PaperTrail** resolves both failure modes with an engineering-first architecture:
-- A **hybrid retrieval pipeline** that fuses inverted-index BM25 lexical ranking with dense HNSW vector search (`bge-base-en-v1.5`) via **Reciprocal Rank Fusion (RRF)**, followed by optional cross-encoder reranking (`ms-marco-MiniLM-L-6-v2`).
+- A **hybrid retrieval pipeline** that fuses inverted-index BM25 lexical ranking with dense HNSW vector search (`bge-base-en-v1.5`) via **Reciprocal Rank Fusion (RRF)**, followed by optional cross-encoder reranking (`BAAI/bge-reranker-base`).
 - A **two-layer citation validation engine** consisting of a deterministic structural span validator (token overlap and Levenshtein similarity against source PDF chunks) and a semantic NLI entailment verifier (`cross-encoder/nli-deberta-v3-small`). No claim is shown as verified unless both layers pass.
 - A **durable transactional outbox pattern** ensuring that writes to the canonical PostgreSQL relational store and the Qdrant vector index never desynchronize, even under network partitions or crashes.
 
@@ -78,43 +82,38 @@ Incoming Record ---> [ DOI Normalizer ] ---> Match DB? ---> UPDATE (Merge metada
 
 ### 2. Hybrid Retrieval Engine (BM25 + Dense + RRF + Cross-Encoder)
 
-Search queries execute through an orchestrated four-stage pipeline:
+Search reads one Qdrant collection (`paper_abstracts_v1`) that holds a dense vector and a
+BM25 sparse vector for every paper. PostgreSQL supplies the details of the returned papers.
 
 ```
-User Query
-    │
-    ├──> Query Preprocessor (Clean, Tokenize, Filter Extraction)
-    │
-    ├──┬───────────────────────────────────┬───────────────────────────────────┐
-    │  ▼                                   ▼                                   ▼
-    │  [BM25 Lexical Retrieval]           [Dense Vector Search]               [Exact Filters]
-    │  PostgreSQL Full-Text               Qdrant HNSW Collection              Pre-filtered in
-    │  tsvector + websearch_to_tsquery    768d bge-base-en-v1.5               Qdrant payload
-    │  (Top-K = 60)                       (Top-K = 60)                        (Year, OA, Field)
-    │  │                                   │                                   │
-    │  └───────────────────┬───────────────┘                                   │
-    │                      ▼                                                   │
-    │         [Reciprocal Rank Fusion (RRF)] <─────────────────────────────────┘
-    │         Score = Σ (1 / (k + rank_i))  [k=60]
-    │                      │
-    │                      ▼
-    │         [Cross-Encoder Reranker] (Optional / High-Precision Mode)
-    │         ms-marco-MiniLM-L-6-v2
-    │                      │
-    │                      ▼
-    │         [Result Explainer & Highlighting]
-    │         Match breakdown: Lexical terms matched, Semantic similarity score
-    ▼
-Ranked Output (Top-N with Explanation Metadata)
+Query ──> preprocess (author:, year:, doi:, title:) ──> Qdrant filter
+              │
+              ├──> BM25 sparse vectors   (Qdrant/bm25, IDF applied by Qdrant)  top 150
+              └──> dense vectors         (BAAI/bge-base-en-v1.5, cosine)       top 150
+                        │
+                        ▼
+              Reciprocal Rank Fusion, k = 60
+                        │
+                        ▼  (hybrid_rerank only)
+              BAAI/bge-reranker-base scores the top 50
+                        │
+                        ▼
+              page of results with scores and matched terms
 ```
 
-1. **Query Preprocessing**: Identifies quoted exact-match phrases, publication year filters, author constraints, and Open Access requirements.
-2. **Lexical Retrieval**: Uses PostgreSQL full-text search (`tsvector` with `english` dictionary configuration, ranked via `ts_rank_cd`).
-3. **Dense Retrieval**: Embeds query via FastEmbed `BAAI/bge-base-en-v1.5` (768 dimensions) and queries Qdrant with cosine similarity. Metadata filters (year ranges, open access status) are pushed **directly into Qdrant index payload filters** prior to distance calculations to avoid post-filtering recall loss.
-4. **Reciprocal Rank Fusion (RRF)**: Combines ranked lists without requiring score normalization:
-   $$RRF(d) = \sum_{m \in M} \frac{1}{k + r_m(d)}$$
-   where $k = 60$ prevents top-ranked outliers from dominating the fused list.
-5. **Cross-Encoder Reranking**: The top candidates from RRF are scored using a cross-encoder model for deep token-level query-document interaction.
+| Strategy | BM25 | Dense | RRF | Reranker |
+| --- | --- | --- | --- | --- |
+| `bm25_only` | yes | | | |
+| `dense_only` | | yes | | |
+| `hybrid_rrf` (default) | yes | yes | yes | |
+| `hybrid_rerank` | yes | yes | yes | yes |
+
+- Filters (year, open access, topic, source, author, DOI) are applied inside Qdrant.
+- Every response states the models used and the index state. An unreachable index or a
+  model that cannot load returns HTTP 503; there is no substitute ranking.
+- Search covers papers already in the library. The harvester and
+  `POST /api/v1/ingestion/trigger` add more.
+- Retrieval quality has not been measured yet (Evaluation Lab, a later phase).
 
 ### 3. Two-Layer Citation Verification Pipeline
 
@@ -154,13 +153,18 @@ LLM Generated Claim + Cited Passage
 
 ### 4. Transactional Outbox Pattern for Vector Indexing
 
-To prevent dual-write inconsistencies between PostgreSQL and Qdrant, PaperTrail uses an asynchronous **Transactional Outbox**:
-1. When a paper is ingested or updated, an `indexing_queue` record is committed in the **same database transaction** as the paper entity.
-2. An asynchronous worker polls the outbox table using `SELECT ... FOR UPDATE SKIP LOCKED` to allow horizontal worker scaling without row collisions.
-3. The worker generates dense embeddings in micro-batches and upserts them to Qdrant.
-4. On success, the outbox record is marked `COMPLETED`. On failure, it records the error and executes an exponential backoff retry.
+To keep PostgreSQL and Qdrant consistent, PaperTrail uses a **transactional outbox**:
 
-This eliminates ghost records, lost updates, and zombie vector points.
+1. A paper that is added, or whose indexed fields change, gets a `qdrant_indexing_queue` row
+   in the same transaction. Deleting a paper or chunk queues its removal through a trigger.
+2. A worker claims rows in one statement with `FOR UPDATE SKIP LOCKED`.
+3. It encodes them in batches and writes them to Qdrant, then marks the rows `done`.
+4. A failure is retried with exponential backoff. After five attempts the row stays `failed`,
+   is logged as `outbox_dead_letter` and shows in `/api/v1/health/ready`.
+5. Claims abandoned for five minutes are released. A daily reconciliation, also run when a
+   collection is created, queues anything missing from the index.
+
+The index follows the database with a delay; it is not updated in the same transaction.
 
 ### 5. Literature Review Studio & Matrix Builder
 
@@ -409,8 +413,8 @@ curl http://127.0.0.1:8000/api/v1/health/ready
 ```bash
 cd frontend
 
-# Install dependencies (respecting Next.js 15 peer dependencies)
-npm install --legacy-peer-deps
+# Install dependencies
+npm ci
 
 # Start Next.js development server
 npm run dev

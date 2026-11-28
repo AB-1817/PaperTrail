@@ -1,34 +1,20 @@
-"""Fetch from providers on demand and store the results.
+"""Fetch one identified paper from a provider and store it.
 
-Only papers that were actually stored are returned, with their database ids.
+Only a paper that was actually stored is returned, with its database id.
 """
 
 from __future__ import annotations
 
-import asyncio
 import re
-from dataclasses import dataclass, field
-from typing import Any
 
-import structlog
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.ingestion.normalizer import normalize_doi
-from app.ingestion.persist import persist_batch, persist_paper
+from app.ingestion.persist import persist_paper
 from app.providers.arxiv import ArXivAdapter
 from app.providers.base import NormalizedPaper
 from app.providers.openalex import OpenAlexAdapter
 
-logger = structlog.get_logger(__name__)
-
 _ARXIV_ID_RE = re.compile(r"^\d{4}\.\d{4,5}(v\d+)?$|^[a-z\-]+/\d{7}$", re.IGNORECASE)
-
-
-@dataclass
-class LiveSearchOutcome:
-    rows: list[dict[str, Any]] = field(default_factory=list)
-    provider_errors: dict[str, str] = field(default_factory=dict)
-    persist_failures: int = 0
 
 
 def looks_like_arxiv_id(value: str) -> bool:
@@ -69,54 +55,3 @@ async def fetch_and_store_by_id(db: AsyncSession, identifier: str) -> str | None
         await db.rollback()
         raise
     return result.paper_id
-
-
-async def live_search_and_store(db: AsyncSession, query: str, limit: int = 20) -> LiveSearchOutcome:
-    """Search OpenAlex and arXiv concurrently and store what they return."""
-    names = ("openalex", "arxiv")
-    results = await asyncio.gather(
-        OpenAlexAdapter().search(query, limit=limit),
-        ArXivAdapter().search(query, limit=limit),
-        return_exceptions=True,
-    )
-
-    outcome = LiveSearchOutcome()
-    papers: list[NormalizedPaper] = []
-    for name, found in zip(names, results, strict=True):
-        if isinstance(found, BaseException):
-            logger.warning("live_search_provider_failed", provider=name, error=str(found))
-            outcome.provider_errors[name] = str(found)
-        else:
-            papers.extend(found)
-
-    seen_keys: set[str] = set()
-    unique: list[NormalizedPaper] = []
-    for paper in papers:
-        key = normalize_doi(paper.doi) or paper.provider_id
-        if key not in seen_keys:
-            seen_keys.add(key)
-            unique.append(paper)
-
-    stored = await persist_batch(db, unique[:limit])
-    outcome.persist_failures = len(stored.errors)
-    returned: set[str] = set()
-    for paper, result in stored.stored:
-        if result.paper_id in returned:
-            continue
-        returned.add(result.paper_id)
-        outcome.rows.append(
-            {
-                "id": result.paper_id,
-                "doi": normalize_doi(paper.doi),
-                "title": paper.title,
-                "abstract": paper.abstract or "",
-                "year": paper.year,
-                "venue": paper.venue,
-                "open_access": paper.open_access,
-                "oa_url": paper.oa_url,
-                "authors": [{"name": a.name, "position": a.position} for a in paper.authors],
-                "topics": paper.topics[:5],
-                "source_providers": [paper.source_provider],
-            }
-        )
-    return outcome

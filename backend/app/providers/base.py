@@ -97,8 +97,17 @@ class BudgetExhaustedError(ProviderError):
         self.reset_seconds = reset_seconds
 
 
+_NAME_SUFFIXES = {"jr", "sr", "ii", "iii", "iv", "phd"}
+
+
 def family_name_from(display_name: str) -> str | None:
-    parts = [part for part in display_name.replace(",", " ").split() if part]
-    if not parts:
-        return None
-    return parts[-1]
+    """The family name in "Given Family" or "Family, Given", ignoring suffixes."""
+
+    def words(part: str) -> list[str]:
+        return [w for w in part.split() if w.rstrip(".").lower() not in _NAME_SUFFIXES]
+
+    before, _, after = display_name.partition(",")
+    if words(before) and words(after):
+        return words(before)[-1]
+    parts = words(display_name.replace(",", " "))
+    return parts[-1] if parts else None

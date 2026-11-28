@@ -24,11 +24,13 @@ def preprocess(raw: str) -> ParsedQuery:
         return " "
 
     without_fields = _FIELD.sub(_capture, collapsed)
-    text = re.sub(r"\s+", " ", without_fields).strip()
-    if len(text) < 2 and not fields.get("doi"):
+    # A title: term is searched for; author:, year: and doi: become filters.
+    words = f"{without_fields} {fields.get('title', '')}"
+    text = re.sub(r"\s+", " ", words).strip()
+    if not text:
+        text = fields.get("doi") or fields.get("author") or ""
+    if len(text) < 2:
         raise ValueError("Query must be at least 2 characters")
-    if not text and fields.get("doi"):
-        text = fields["doi"]
     return ParsedQuery(
         text=text.lower(), fields=fields, non_ascii=any(ord(ch) > 127 for ch in text)
     )

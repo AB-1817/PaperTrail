@@ -6,7 +6,9 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import get_db
+from app.outbox.indexing_queue import dead_letter_count
 from app.providers.throttle import get_throttle_store
+from app.search.index import ABSTRACTS, IndexUnavailableError, VectorIndex, get_vector_index
 
 logger = structlog.get_logger(__name__)
 router = APIRouter(prefix="/health", tags=["health"])
@@ -19,10 +21,13 @@ async def liveness() -> dict[str, str]:
 
 
 @router.get("/ready")
-async def readiness(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
+async def readiness(
+    db: AsyncSession = Depends(get_db),
+    index: VectorIndex = Depends(get_vector_index),
+) -> dict[str, object]:
     """
     Database is reachable.
-    Qdrant check is best-effort — failure is reported but does not block.
+    Other checks report degraded states without blocking.
     """
     checks: dict[str, str] = {}
 
@@ -34,18 +39,22 @@ async def readiness(db: AsyncSession = Depends(get_db)) -> dict[str, object]:
         logger.error("health_db_failed", error=str(exc))
         checks["database"] = f"error: {exc}"
 
-    # Qdrant (optional — import only if available)
+    # Search index. A failure is reported but does not stop the other routes.
     try:
-        import httpx
+        indexed = await index.count(ABSTRACTS)
+        checks["search_index"] = "ok" if indexed else "empty"
+    except IndexUnavailableError as exc:
+        logger.warning("health_index_failed", error=str(exc))
+        checks["search_index"] = "unavailable"
 
-        from app.core.config import get_settings
-
-        settings = get_settings()
-        async with httpx.AsyncClient(timeout=3.0) as client:
-            resp = await client.get(f"{settings.qdrant_url}/healthz")
-            checks["qdrant"] = "ok" if resp.status_code == 200 else f"http_{resp.status_code}"
-    except Exception as exc:
-        checks["qdrant"] = f"error: {exc}"
+    # Rows the indexer has given up on.
+    if checks["database"] == "ok":
+        try:
+            dead = await dead_letter_count(db)
+            checks["indexing_queue"] = "ok" if not dead else f"{dead} dead-lettered"
+        except Exception as exc:
+            logger.error("health_queue_failed", error=str(exc))
+            checks["indexing_queue"] = "error"
 
     # Provider rate limits and response cache; without Redis they are per process.
     shared = await get_throttle_store().ping()

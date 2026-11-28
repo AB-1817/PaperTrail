@@ -34,6 +34,7 @@ class Settings(BaseSettings):
     # ── Qdrant ───────────────────────────────────────────────────────────────
     qdrant_url: str = "http://localhost:6333"
     qdrant_api_key: str = ""
+    qdrant_collection_prefix: str = ""  # isolates test runs
 
     # ── Redis ────────────────────────────────────────────────────────────────
     redis_url: str = "redis://localhost:6379"
@@ -80,13 +81,15 @@ class Settings(BaseSettings):
     embedding_model: str = "BAAI/bge-base-en-v1.5"
     embedding_model_version: str = "1.5.0"
     embedding_dimensions: int = 768
-    # hash keeps local runs and CI off the 500MB weight download.
-    # Set to fastembed to encode with BAAI/bge-base-en-v1.5.
-    embedding_backend: str = "hash"
-    reranker_model: str = "Xenova/ms-marco-MiniLM-L-6-v2"
+    # "fastembed" runs the model above. "hash" is accepted only for ENVIRONMENT=test.
+    embedding_backend: str = "fastembed"
+    reranker_model: str = "BAAI/bge-reranker-base"
     bm25_model: str = "Qdrant/bm25"
     bm25_k1: float = 1.2
     bm25_b: float = 0.75
+    bm25_avg_len: float = 256.0
+    # Downloaded model files; empty means ~/.cache/papertrail/models.
+    fastembed_cache_dir: str = ""
     grobid_url: str = "http://localhost:8070"
 
     # ── Security ─────────────────────────────────────────────────────────────

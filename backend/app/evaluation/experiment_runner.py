@@ -9,11 +9,13 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
-from app.embeddings.batch_generator import embed_batch
+from app.core.db import AsyncSessionLocal
+from app.embeddings.models import ModelProvider, get_model_provider
 from app.evaluation.metrics import compute_all_metrics
-from app.search.ranking import rank_papers
-from app.search.reranker import lexical_rerank
-from app.search.types import PaperDoc
+from app.search.index import ABSTRACTS, VectorIndex, get_vector_index
+from app.search.query_preprocessor import preprocess
+from app.search.retrieval import RERANK_HEAD, RRF_K, TOP_N, retrieve
+from app.search.service import load_texts
 
 logger = structlog.get_logger(__name__)
 
@@ -44,14 +46,57 @@ async def create_experiment(
             "config": json.dumps(config),
             "did": dataset_id,
             "emb": settings.embedding_model,
-            "rerank": settings.reranker_model,
+            "rerank": settings.reranker_model if strategy == "hybrid_rerank" else None,
         },
     )
     await db.commit()
     return exp_id
 
 
-async def run_experiment(experiment_id: str, db: AsyncSession) -> dict[str, Any]:
+def run_config(strategy: str, index: VectorIndex, provider: ModelProvider) -> dict[str, Any]:
+    """Everything needed to repeat a run (PAPERTRAIL.md 6.3 and 10.5)."""
+    s = index.settings
+    config: dict[str, Any] = {
+        "top_n": TOP_N,
+        "rrf_k": RRF_K,
+        "collection": index.collection(ABSTRACTS),
+    }
+    if strategy != "dense_only":
+        config["bm25"] = {
+            "model": provider.sparse().model_id,
+            "k1": s.bm25_k1,
+            "b": s.bm25_b,
+            "avg_len": s.bm25_avg_len,
+        }
+    if strategy != "bm25_only":
+        config["embedding_model"] = provider.dense().model_id
+        config["embedding_model_version"] = s.embedding_model_version
+    if strategy == "hybrid_rerank":
+        config["reranker_model"] = provider.reranker().model_id
+        config["rerank_head"] = RERANK_HEAD
+    return config
+
+
+async def run_experiment_task(experiment_id: str) -> None:
+    """Background task: opens its own session and records a failure."""
+    async with AsyncSessionLocal() as db:
+        try:
+            await run_experiment(experiment_id, db, get_vector_index(), get_model_provider())
+        except Exception as exc:
+            await db.rollback()
+            logger.error(
+                "evaluation_experiment_failed", experiment_id=experiment_id, error=str(exc)
+            )
+            await db.execute(
+                text("UPDATE retrieval_experiments SET status = 'failed' WHERE id = :id"),
+                {"id": experiment_id},
+            )
+            await db.commit()
+
+
+async def run_experiment(
+    experiment_id: str, db: AsyncSession, index: VectorIndex, provider: ModelProvider
+) -> dict[str, Any]:
     logger.info("evaluation_experiment_started", experiment_id=experiment_id)
 
     # Update to running
@@ -73,22 +118,24 @@ async def run_experiment(experiment_id: str, db: AsyncSession) -> dict[str, Any]
     dataset_id = str(exp["dataset_id"]) if exp["dataset_id"] else None
     strategy = exp["strategy"]
 
-    # Fetch paper pool
-    paper_rows = await db.execute(
-        text("SELECT id, title, abstract, year, venue, open_access, doi FROM papers LIMIT 500")
+    if not await index.count(ABSTRACTS):
+        raise RuntimeError("The search index is empty; there is nothing to evaluate")
+    version = index.version(ABSTRACTS, provider.dense().model_id)
+    await db.execute(
+        text(
+            """
+            UPDATE retrieval_experiments
+            SET config = config || CAST(:config AS jsonb), index_version = :version
+            WHERE id = :id
+            """
+        ),
+        {
+            "config": json.dumps(run_config(strategy, index, provider)),
+            "version": version,
+            "id": experiment_id,
+        },
     )
-    papers = [
-        PaperDoc(
-            id=str(r["id"]),
-            title=r["title"],
-            abstract=r["abstract"],
-            year=r["year"],
-            venue=r["venue"],
-            open_access=r["open_access"],
-            doi=r["doi"],
-        )
-        for r in paper_rows.mappings()
-    ]
+    await db.commit()
 
     # Fetch judgments
     judgments_query = "SELECT query, paper_id, relevance FROM relevance_judgments"
@@ -123,14 +170,15 @@ async def run_experiment(experiment_id: str, db: AsyncSession) -> dict[str, Any]
     # Evaluate each query
     metric_accumulators: dict[str, list[float]] = {}
     for query, graded_rel in query_judgments.items():
-        ranked = rank_papers(
-            strategy=strategy,
-            query=query,
-            papers=papers,
-            embedder=embed_batch,
-            reranker=lexical_rerank,
+        hits = await retrieve(
+            index,
+            provider,
+            strategy,
+            preprocess(query).text,
+            None,
+            lambda ids: load_texts(db, ids),
         )
-        ranked_ids = [item.paper.id for item in ranked]
+        ranked_ids = [hit.id for hit in hits]
         metrics = compute_all_metrics(ranked_ids, graded_rel)
 
         for m_name, val in metrics.items():

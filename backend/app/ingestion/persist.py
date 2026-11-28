@@ -157,51 +157,57 @@ async def _insert_paper(db: AsyncSession, values: dict[str, object]) -> str:
 
 
 async def _fill_missing(db: AsyncSession, paper_id: str, values: dict[str, object]) -> bool:
-    """Fill empty columns only. Returns True when the paper gained an abstract."""
-    row = await db.execute(
-        text("SELECT abstract IS NULL FROM papers WHERE id = :id FOR UPDATE"), {"id": paper_id}
-    )
-    lacked_abstract = bool(row.scalar())
+    """Fill empty columns only. Returns True when a field the search index uses changed."""
     params = {key: value for key, value in values.items() if key != "title"}
-    await db.execute(
+    row = await db.execute(
         text(
             """
-            UPDATE papers SET
+            WITH old AS (
+                SELECT id, doi, abstract, year, open_access, has_abstract
+                FROM papers WHERE id = :id FOR UPDATE
+            )
+            UPDATE papers p SET
                 doi = COALESCE(
-                    doi,
+                    p.doi,
                     CASE WHEN NOT EXISTS (
                         SELECT 1 FROM papers other WHERE other.doi = CAST(:doi AS text)
                     ) THEN CAST(:doi AS text) END
                 ),
-                abstract       = COALESCE(abstract, :abstract),
-                year           = COALESCE(year, :year),
-                venue          = COALESCE(venue, :venue),
-                volume         = COALESCE(volume, :volume),
-                issue          = COALESCE(issue, :issue),
-                pages          = COALESCE(pages, :pages),
-                oa_url         = COALESCE(oa_url, :oa_url),
-                open_access    = open_access OR :open_access,
-                has_abstract   = has_abstract OR :has_abstract,
-                has_references = has_references OR :has_references,
+                abstract       = COALESCE(p.abstract, :abstract),
+                year           = COALESCE(p.year, :year),
+                venue          = COALESCE(p.venue, :venue),
+                volume         = COALESCE(p.volume, :volume),
+                issue          = COALESCE(p.issue, :issue),
+                pages          = COALESCE(p.pages, :pages),
+                oa_url         = COALESCE(p.oa_url, :oa_url),
+                open_access    = p.open_access OR :open_access,
+                has_abstract   = p.has_abstract OR :has_abstract,
+                has_references = p.has_references OR :has_references,
                 updated_at     = now()
-            WHERE id = :id
+            FROM old
+            WHERE p.id = old.id
+            RETURNING (p.doi, p.abstract, p.year, p.open_access, p.has_abstract)
+                IS DISTINCT FROM
+                (old.doi, old.abstract, old.year, old.open_access, old.has_abstract)
             """
         ),
         {"id": paper_id, **params},
     )
-    return lacked_abstract and values["abstract"] is not None
+    return bool(row.scalar_one())
 
 
-async def _upsert_source(db: AsyncSession, paper_id: str, paper: NormalizedPaper) -> None:
+async def _upsert_source(db: AsyncSession, paper_id: str, paper: NormalizedPaper) -> bool:
+    """Returns True when this provider record is new."""
     # JSON escapes NUL as \u0000, which jsonb rejects.
     raw = json.dumps(paper.raw_metadata, default=str).replace("\\u0000", "")
-    await db.execute(
+    row = await db.execute(
         text(
             """
             INSERT INTO paper_sources (paper_id, provider, provider_id, raw_metadata, fetched_at)
             VALUES (:paper_id, :provider, :provider_id, CAST(:raw AS jsonb), :fetched_at)
             ON CONFLICT (provider, provider_id) DO UPDATE
                 SET raw_metadata = EXCLUDED.raw_metadata, fetched_at = EXCLUDED.fetched_at
+            RETURNING xmax = 0
             """
         ),
         {
@@ -212,6 +218,7 @@ async def _upsert_source(db: AsyncSession, paper_id: str, paper: NormalizedPaper
             "fetched_at": paper.fetched_at,
         },
     )
+    return bool(row.scalar_one())
 
 
 async def _add_authors(db: AsyncSession, paper_id: str, paper: NormalizedPaper) -> None:
@@ -354,7 +361,9 @@ async def persist_paper(db: AsyncSession, paper: NormalizedPaper) -> PersistResu
                 provider_id=paper.provider_id,
             )
 
-    await _upsert_source(db, paper_id, paper)
+    # A new provider changes the indexed list of sources.
+    if await _upsert_source(db, paper_id, paper):
+        needs_indexing = True
     if result.created or not await _has_authors(db, paper_id):
         await _add_authors(db, paper_id, paper)
     await _add_topics(db, paper_id, paper)

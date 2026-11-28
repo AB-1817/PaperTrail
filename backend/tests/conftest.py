@@ -21,6 +21,8 @@ os.environ.setdefault(
 os.environ.setdefault("QDRANT_URL", "http://localhost:6333")
 os.environ.setdefault("REDIS_URL", "redis://localhost:6379")
 os.environ.setdefault("ENVIRONMENT", "test")
+# Never load the real embedding model in tests, whatever the developer's .env says.
+os.environ["EMBEDDING_BACKEND"] = "hash"
 
 
 @pytest_asyncio.fixture

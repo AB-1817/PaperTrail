@@ -19,7 +19,11 @@ async def test_lifespan_respects_run_worker_in_api(
         starts.append(True)
         await asyncio.Event().wait()
 
+    async def no_models() -> None:
+        return None
+
     monkeypatch.setattr(background, "run_background_services", fake_loop)
+    monkeypatch.setattr(background, "load_index_models", no_models)
     monkeypatch.setattr(main.settings, "run_worker_in_api", enabled)
 
     async with main.lifespan(main.app):

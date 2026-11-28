@@ -1,5 +1,81 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 3 (retrieval) — 28 November 2026
+
+### Changed
+- Search reads Qdrant. `paper_abstracts_v1` and `document_chunks_v1` each hold a 768-dimension
+  cosine vector (`BAAI/bge-base-en-v1.5`) and a `Qdrant/bm25` sparse vector with IDF, HNSW
+  m=16 and ef_construct=100, and the payload indexes of PAPERTRAIL.md 6.4.
+- The four strategies take 150 candidates per retriever, fuse them with RRF (k=60, computed
+  in the backend because Qdrant 1.12 does not take k) and rerank the top 50 with the model in
+  `RERANKER_MODEL`. Filters are applied inside Qdrant.
+- Search no longer calls providers or writes to the database. The response states `total`,
+  `matching_filters`, the models used and `index_status`; an unreachable index or a model that
+  cannot load returns 503.
+- No substitute models: hash vectors are accepted only with `ENVIRONMENT=test`, and the
+  indexing worker refuses to start if a model cannot load.
+- Outbox: one-statement claim with `FOR UPDATE SKIP LOCKED`, exponential backoff, dead letter
+  after five attempts (log event and `/health/ready`), release of claims older than five
+  minutes, daily reconciliation, delete triggers, batched encoding.
+- A paper is queued again when an indexed field or its list of providers changes.
+- Evaluation runs use the same index, record models and parameters, and open their own session.
+- Removed the in-memory ranking, the hash fallback and the lexical rerank fallback. The search
+  page shows the index state and has page links.
+- A name written "Family, Given" is now read correctly. It had left one paper stored twice.
+
+### Deviations from PAPERTRAIL.md
+- `author_names` also has a payload index, so that the author filter ignores case.
+- `hybrid_rerank` pages through all 50 reranked results, not only 20.
+- Changing the embedding model re-queues every paper into the same collection. Keeping the old
+  collection until the new one is validated (6.5) needs a new collection suffix by hand.
+
+### Recorded runs (working copy)
+```
+ruff check .                : All checks passed!
+ruff format --check .       : 144 files already formatted
+mypy app                    : Success: no issues found in 105 source files
+pytest -q                   : 175 passed
+pip-audit                   : No known vulnerabilities found
+npm run type-check, lint    : no errors
+npm run build               : completed
+docker compose config -q    : ok
+```
+The integration tests use the test hash encoder and a stub reranker: they check retrieval
+mechanics, not ranking quality.
+
+### Real run with the real models
+768 papers copied read-only from the online database into a throwaway PostgreSQL 17, migrations
+applied from empty, then `python -m app.outbox.run_worker` and `uvicorn app.main:app` against it
+and a throwaway Qdrant 1.12.6, on a 16-thread laptop CPU:
+```
+queue after indexing   : done 768, max attempts 1; 2.0 papers/s; ready 426 s after start
+                         (includes the model download)
+health                 : database ok, search_index ok, indexing_queue ok
+latency, second call   : bm25_only 66-148 ms | dense_only 130-148 ms | hybrid_rrf 123-218 ms
+                         hybrid_rerank 32.9-35.2 s
+pagination             : page 1 and page 2 returned 10 each, 0 shared
+filters                : year 2025-2026 101 matches, all returned years in range;
+                         open access 654; source arxiv 431
+worker and API logs    : 0 tracebacks
+```
+Reranking 50 stored abstracts alone:
+```
+BAAI/bge-reranker-base          34.5 s
+Xenova/ms-marco-MiniLM-L-6-v2    5.4 s    (7 of the top 10 shared with bge)
+```
+
+### Not done or not verified
+- `hybrid_rerank` with the specified model is too slow for interactive use on this CPU.
+- Ranking quality is not measured (Phase 7). The speed figures use a local database.
+- Migration `20261128000004` is not applied to the online database, and the running worker there
+  is still the Phase 2 code with hash vectors. `.env` still sets `EMBEDDING_BACKEND=hash`, which
+  this code refuses.
+- Chunks are indexed, but nothing searches `document_chunks_v1` yet (Phase 5).
+- `author:` alone with `bm25_only` finds nothing unless the name occurs in a title or abstract.
+- The Compose images were not rebuilt in the working copy; GitHub CI has not run.
+- The earlier duplicate rows stay in the online database. One other pair is the same work listed
+  twice by OpenAlex under two DOIs with a malformed author name; the matching rules keep both.
+
 ## Online migrations applied and first harvest — 28 November 2026
 
 Migrations `20261128000001`-`3` were applied to the online database in one transaction, after

@@ -11,10 +11,10 @@ export interface ResponseMeta {
   total?: number;
   strategy?: string;
   query?: string;
-  live_sourced?: boolean;
+  matching_filters?: number;
+  models?: { sparse?: string; embedding?: string; reranker?: string };
+  index_status?: { state: "ready" | "empty" | "unavailable"; indexed_papers?: number };
   degraded?: boolean;
-  failed_providers?: string[];
-  persist_failures?: number;
 }
 
 export interface ApiResponse<T> {

@@ -6,12 +6,10 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.ingestion import live_fetch
 from app.ingestion.normalizer import normalize_title
 from app.ingestion.persist import persist_batch, persist_paper
 from app.ingestion.references import resolve_cited_papers
-from app.providers.arxiv import ArXivAdapter
-from app.providers.openalex import OpenAlexAdapter
+from app.providers.base import NormalizedAuthor, family_name_from
 from tests.integration.factories import author, count, paper
 
 Sessions = async_sessionmaker[AsyncSession]
@@ -37,44 +35,14 @@ async def test_ingesting_the_same_paper_twice_adds_nothing(db: AsyncSession) -> 
         assert await count(db, table) == expected, table
 
 
-async def test_arxiv_paper_without_doi_found_twice_is_one_row(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
+async def test_arxiv_paper_without_doi_found_twice_is_one_row(db: AsyncSession) -> None:
     preprint = paper("2401.00001", "arxiv")
 
-    async def arxiv_results(self: object, query: str, limit: int = 20) -> list[object]:
-        return [preprint]
+    first = await persist_batch(db, [preprint])
+    second = await persist_batch(db, [preprint])
 
-    async def nothing(self: object, query: str, limit: int = 20) -> list[object]:
-        return []
-
-    monkeypatch.setattr(ArXivAdapter, "search", arxiv_results)
-    monkeypatch.setattr(OpenAlexAdapter, "search", nothing)
-
-    first = await live_fetch.live_search_and_store(db, "attention")
-    second = await live_fetch.live_search_and_store(db, "attention")
-
-    assert first.rows[0]["id"] == second.rows[0]["id"]
+    assert first.stored[0][1].paper_id == second.stored[0][1].paper_id
     assert await count(db, "papers") == 1
-
-
-async def test_results_that_cannot_be_stored_are_not_returned(
-    db: AsyncSession, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    async def untitled(self: object, query: str, limit: int = 20) -> list[object]:
-        return [paper("2401.00002", "arxiv", title="   ")]
-
-    async def failing(self: object, query: str, limit: int = 20) -> list[object]:
-        raise RuntimeError("provider down")
-
-    monkeypatch.setattr(ArXivAdapter, "search", untitled)
-    monkeypatch.setattr(OpenAlexAdapter, "search", failing)
-
-    outcome = await live_fetch.live_search_and_store(db, "attention")
-
-    assert outcome.rows == []
-    assert outcome.persist_failures == 1
-    assert "openalex" in outcome.provider_errors
 
 
 async def test_match_by_doi_ignores_case_and_prefix(db: AsyncSession) -> None:
@@ -204,3 +172,23 @@ async def test_sql_and_python_title_normalization_agree(db: AsyncSession, title:
     result = await db.execute(text("SELECT public.normalize_title(:title)"), {"title": title})
 
     assert result.scalar_one() == normalize_title(title)
+
+
+async def test_the_same_first_author_in_either_name_order_is_one_paper(db: AsyncSession) -> None:
+    def written(name: str) -> NormalizedAuthor:
+        return NormalizedAuthor(
+            name=name,
+            family_name=family_name_from(name),
+            orcid=None,
+            institution=None,
+            position=1,
+        )
+
+    await persist_batch(db, [paper("2208.01753", "arxiv", authors=[written("Edward Fish")])])
+    await persist_batch(
+        db,
+        [paper("W9", doi="10.48550/arxiv.2208.01753", authors=[written("Fish, Edward")])],
+    )
+
+    assert await count(db, "papers") == 1
+    assert await count(db, "paper_sources") == 2

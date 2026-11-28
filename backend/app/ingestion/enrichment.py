@@ -8,6 +8,7 @@ import structlog
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.outbox.indexing_queue import enqueue
 from app.providers.unpaywall import UnpaywallAdapter
 
 logger = structlog.get_logger(__name__)
@@ -69,6 +70,8 @@ async def enrich_open_access(db: AsyncSession, unpaywall: UnpaywallAdapter, limi
                 ),
                 {"id": paper_id, "url": location.pdf_url},
             )
+            # Open access is a search filter.
+            await enqueue(db, entity_type="paper", entity_id=paper_id)
             enriched += 1
         await db.commit()
     return enriched

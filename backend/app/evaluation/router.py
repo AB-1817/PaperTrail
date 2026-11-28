@@ -120,9 +120,8 @@ async def run_experiment_endpoint(
     experiment_id: uuid.UUID,
     background_tasks: BackgroundTasks,
     current_user: UserContext = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
-    background_tasks.add_task(experiment_runner.run_experiment, str(experiment_id), db)
+    background_tasks.add_task(experiment_runner.run_experiment_task, str(experiment_id))
     return {"data": {"id": str(experiment_id), "status": "running"}, "meta": None, "error": None}
 
 

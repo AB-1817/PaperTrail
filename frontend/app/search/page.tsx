@@ -1,22 +1,26 @@
+import Link from "next/link";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SearchBar } from "@/components/search/SearchBar";
 import { SearchResultCard } from "@/components/papers/SearchResultCard";
-import { searchPapers, Paper } from "@/lib/api/client";
+import { searchPapers, Paper, ResponseMeta } from "@/lib/api/client";
 
 interface SearchPageProps {
   searchParams: Promise<{ q?: string; page?: string; strategy?: string }>;
 }
 
+function pageHref(q: string, strategy: string, page: number): string {
+  const params = new URLSearchParams({ q, strategy, page: String(page) });
+  return `/search?${params.toString()}`;
+}
+
 export default async function SearchPage({ searchParams }: SearchPageProps) {
   const { q = "", page = "1", strategy = "hybrid_rrf" } = await searchParams;
-  const pageNum = parseInt(page, 10) || 1;
+  const pageNum = Math.max(parseInt(page, 10) || 1, 1);
 
   let papers: Paper[] = [];
-  let total = 0;
+  let meta: ResponseMeta | null = null;
   let errorMsg: string | null = null;
-  let liveSourced = false;
-  let degradedNote: string | null = null;
 
   if (q.trim()) {
     const res = await searchPapers(q, pageNum, strategy);
@@ -24,20 +28,13 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       errorMsg = res.error.message;
     } else {
       papers = res.data || [];
-      total = res.meta?.total ?? papers.length;
-      liveSourced = res.meta?.live_sourced === true;
-      if (res.meta?.degraded) {
-        const providers = res.meta.failed_providers ?? [];
-        const unsaved = res.meta.persist_failures ?? 0;
-        degradedNote = [
-          providers.length ? `Unavailable: ${providers.join(", ")}.` : "",
-          unsaved ? `${unsaved} result(s) could not be saved and are not shown.` : "",
-        ]
-          .filter(Boolean)
-          .join(" ");
-      }
+      meta = res.meta;
     }
   }
+
+  const total = meta?.total ?? 0;
+  const pageCount = Math.ceil(total / (meta?.per_page ?? 20));
+  const indexEmpty = meta?.index_status?.state === "empty";
 
   return (
     <div className="min-h-screen flex flex-col bg-canvas">
@@ -48,18 +45,12 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
           <SearchBar initialQuery={q} />
         </div>
 
-        {q && (
+        {meta && !indexEmpty && (
           <div className="flex items-center justify-between border-b border-hairline pb-3 mb-6 text-xs text-ash">
-            <div className="flex items-center gap-3">
-              <span>
-                Found <span className="font-semibold text-ink">{total}</span> results for &ldquo;{q}&rdquo;
-              </span>
-              {liveSourced && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-sage-pale bg-canvas text-olive text-[10px] font-medium">
-                  ✦ Live fetched &amp; saved
-                </span>
-              )}
-            </div>
+            <span>
+              <span className="font-semibold text-ink">{total}</span> ranked results for &ldquo;{q}&rdquo;
+              {" "}from {meta.index_status?.indexed_papers ?? 0} indexed papers
+            </span>
             <div className="flex items-center gap-2">
               <span className="text-mute">Strategy:</span>
               <span className="font-mono bg-canvas px-2 py-0.5 rounded-sm border border-hairline text-stone">
@@ -70,17 +61,20 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
         )}
 
         {errorMsg && (
-          <div className="p-4 mb-6 text-xs bg-surface border border-error/30 text-error rounded-lg">
-            {errorMsg}
+          <div
+            role="alert"
+            className="p-4 mb-6 text-xs bg-surface border border-error/30 text-error rounded-lg"
+          >
+            Search failed. {errorMsg}
           </div>
         )}
 
-        {degradedNote && (
+        {meta?.degraded && (
           <div
             role="status"
             className="p-4 mb-6 text-xs bg-surface border border-gold/40 text-stone rounded-lg"
           >
-            Partial results. {degradedNote}
+            Partial results. Some matches were removed from the library and are not shown.
           </div>
         )}
 
@@ -90,23 +84,44 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
               <SearchResultCard key={paper.id} paper={paper} />
             ))}
           </div>
-        ) : q ? (
-          <div className="text-center py-20 bg-surface border border-hairline rounded-lg">
-            <p className="text-sm text-stone">No papers found matching your query.</p>
-            <p className="text-xs text-ash mt-1">
-              Try broader terms or verify the spelling.
-              {errorMsg == null && " The backend may be offline."}
-            </p>
-          </div>
         ) : (
-          <div className="text-center py-20 bg-surface border border-hairline rounded-lg">
-            <p className="text-sm text-stone">
-              Type a keyword, title, author, or concept above to begin searching.
-            </p>
-            <p className="text-xs text-ash mt-1">
-              Results are fetched live from OpenAlex &amp; arXiv and cached for instant future access.
-            </p>
-          </div>
+          !errorMsg && (
+            <div className="text-center py-20 bg-surface border border-hairline rounded-lg">
+              <p className="text-sm text-stone">
+                {indexEmpty
+                  ? "The search index is empty."
+                  : q
+                    ? "No papers found matching your query."
+                    : "Type a keyword, title, author, or concept above to begin searching."}
+              </p>
+              <p className="text-xs text-ash mt-1">
+                {indexEmpty
+                  ? "Papers appear here after the background worker has indexed them."
+                  : "Search covers the papers already collected in this library."}
+              </p>
+            </div>
+          )
+        )}
+
+        {pageCount > 1 && (
+          <nav
+            aria-label="Search result pages"
+            className="flex items-center justify-center gap-4 mt-8 text-xs text-ash"
+          >
+            {pageNum > 1 && (
+              <Link href={pageHref(q, strategy, pageNum - 1)} className="text-primary hover:underline">
+                Previous
+              </Link>
+            )}
+            <span>
+              Page {pageNum} of {pageCount}
+            </span>
+            {pageNum < pageCount && (
+              <Link href={pageHref(q, strategy, pageNum + 1)} className="text-primary hover:underline">
+                Next
+              </Link>
+            )}
+          </nav>
         )}
       </main>
 

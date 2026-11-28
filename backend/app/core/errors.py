@@ -17,8 +17,11 @@ logger = structlog.get_logger(__name__)
 class AppError(Exception):
     """Domain error mapped to the standard API envelope."""
 
-    def __init__(self, status_code: int, code: str, message: str) -> None:
+    def __init__(
+        self, status_code: int, code: str, message: str, meta: dict[str, Any] | None = None
+    ) -> None:
         self.status_code = status_code
+        self.meta = meta
         self.code = code
         self.message = message
         super().__init__(message)
@@ -41,13 +44,14 @@ def _error_response(
     code: str,
     message: str,
     request_id: str | None = None,
+    meta: dict[str, Any] | None = None,
 ) -> JSONResponse:
     rid = request_id or str(uuid.uuid4())
     return JSONResponse(
         status_code=status_code,
         content={
             "data": None,
-            "meta": None,
+            "meta": meta,
             "error": {"code": code, "message": message, "request_id": rid},
         },
         headers={"X-Request-ID": rid},
@@ -59,7 +63,7 @@ def register_exception_handlers(app: FastAPI) -> None:
     async def app_error_handler(request: Request, exc: AppError) -> JSONResponse:
         rid = getattr(request.state, "request_id", str(uuid.uuid4()))
         logger.info("app_error", code=exc.code, request_id=rid)
-        return _error_response(exc.status_code, exc.code, exc.message, rid)
+        return _error_response(exc.status_code, exc.code, exc.message, rid, exc.meta)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error_handler(

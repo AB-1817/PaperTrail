@@ -1,8 +1,12 @@
+"""Search filters. They are applied inside Qdrant, before candidates are returned."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 
-from app.search.types import PaperDoc
+from qdrant_client import models
+
+from app.ingestion.normalizer import normalize_doi
 
 
 @dataclass
@@ -11,48 +15,40 @@ class FilterSpec:
     year_to: int | None = None
     open_access: bool | None = None
     topics: list[str] | None = None
+    source_providers: list[str] | None = None
     author: str | None = None
     doi: str | None = None
 
 
-def build_qdrant_filter(spec: FilterSpec) -> dict[str, object] | None:
-    """Filter payload applied inside Qdrant, before candidates are returned."""
-    must: list[dict[str, object]] = []
+def build_qdrant_filter(spec: FilterSpec) -> models.Filter | None:
+    must: list[models.Condition] = []
     if spec.year_from is not None or spec.year_to is not None:
-        bounds: dict[str, int] = {}
-        if spec.year_from is not None:
-            bounds["gte"] = spec.year_from
-        if spec.year_to is not None:
-            bounds["lte"] = spec.year_to
-        must.append({"key": "year", "range": bounds})
+        must.append(
+            models.FieldCondition(
+                key="year", range=models.Range(gte=spec.year_from, lte=spec.year_to)
+            )
+        )
     if spec.open_access is not None:
-        must.append({"key": "open_access", "match": {"value": spec.open_access}})
+        must.append(
+            models.FieldCondition(
+                key="open_access", match=models.MatchValue(value=spec.open_access)
+            )
+        )
     if spec.topics:
-        must.append({"key": "topics", "match": {"any": spec.topics}})
-    if not must:
-        return None
-    return {"must": must}
-
-
-def apply_filters(papers: list[PaperDoc], spec: FilterSpec) -> list[PaperDoc]:
-    selected: list[PaperDoc] = []
-    for paper in papers:
-        if spec.year_from is not None and (paper.year is None or paper.year < spec.year_from):
-            continue
-        if spec.year_to is not None and (paper.year is None or paper.year > spec.year_to):
-            continue
-        if spec.open_access is not None and paper.open_access != spec.open_access:
-            continue
-        if spec.topics:
-            wanted = {topic.lower() for topic in spec.topics}
-            have = {topic.lower() for topic in paper.topics}
-            if not wanted & have:
-                continue
-        if spec.author:
-            needle = spec.author.lower()
-            if not any(needle in name.lower() for name in paper.authors):
-                continue
-        if spec.doi and (paper.doi or "").lower() != spec.doi.lower():
-            continue
-        selected.append(paper)
-    return selected
+        # Topics are stored lower-cased, so matching ignores case.
+        wanted = [topic.strip().lower() for topic in spec.topics]
+        must.append(models.FieldCondition(key="topics", match=models.MatchAny(any=wanted)))
+    if spec.source_providers:
+        must.append(
+            models.FieldCondition(
+                key="source_providers", match=models.MatchAny(any=spec.source_providers)
+            )
+        )
+    if spec.author:
+        must.append(
+            models.FieldCondition(key="author_names", match=models.MatchText(text=spec.author))
+        )
+    if spec.doi:
+        doi = normalize_doi(spec.doi) or spec.doi.lower()
+        must.append(models.FieldCondition(key="doi", match=models.MatchValue(value=doi)))
+    return models.Filter(must=must) if must else None
