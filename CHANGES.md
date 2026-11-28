@@ -22,7 +22,9 @@
 ruff check, ruff format --check, mypy app : clean
 pytest -q                                 : 329 passed
 ```
-Benchmark numbers are in [docs/RESULTS_REGISTER.md](docs/RESULTS_REGISTER.md).
+Benchmark numbers (commit `dc4871b`) are in
+[docs/RESULTS_REGISTER.md](docs/RESULTS_REGISTER.md). `hybrid_rrf` ranked best; on 50 queries
+`hybrid_rerank` ranked worse than it and took about 38 s per query.
 
 ## Audit remediation, Phase 6 (reviews, matrix, graph, recommendations) — 28 November 2026
 
