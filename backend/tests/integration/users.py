@@ -16,8 +16,13 @@ from app.core.db import get_db
 from app.main import app
 
 
-async def make_user(db: AsyncSession, role: str = "authenticated") -> UserContext:
-    user = UserContext(user_id=uuid.uuid4(), email="test@example.org", role=role)
+async def make_user(db: AsyncSession, *, is_admin: bool = False) -> UserContext:
+    user = UserContext(
+        user_id=uuid.uuid4(),
+        email="test@example.org",
+        role="authenticated",
+        is_admin=is_admin,
+    )
     await db.execute(
         text("INSERT INTO auth.users (id, email) VALUES (:id, :email)"),
         {"id": str(user.user_id), "email": user.email},

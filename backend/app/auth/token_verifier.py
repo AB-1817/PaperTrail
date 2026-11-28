@@ -22,24 +22,31 @@ class VerifiedClaims:
     user_id: uuid.UUID
     email: str | None
     role: str
+    # From `app_metadata`, which only the service role can write.
+    is_admin: bool = False
 
 
 async def verify_token(token: str) -> VerifiedClaims:
     """
     Verify a Supabase JWT.
 
-    Supabase projects use HS256 by default (signed with the JWT secret).
-    RS256/ES256 projects expose a JWKS endpoint. We support all three:
-      - If supabase_jwt_secret is set → HS256 verification.
-      - Otherwise → RS256 or ES256 via JWKS (algorithm detected from token header).
+    The algorithm named in the header selects the check, and each check accepts only its
+    own algorithm: HS256 with the shared secret, ES256 or RS256 with the project's
+    published keys. A project moved to asymmetric signing keys therefore works even if
+    the old secret is still configured.
     """
     settings = get_settings()
 
     try:
-        if settings.supabase_jwt_secret:
+        algorithm = jwt.get_unverified_header(token).get("alg")
+        if algorithm == "HS256":
+            if not settings.supabase_jwt_secret:
+                raise TokenVerificationError("HS256 token but no shared secret is configured")
             payload = _verify_hs256(token, settings)
-        else:
+        elif algorithm in ("ES256", "RS256"):
             payload = await _verify_jwks(token, settings)
+        else:
+            raise TokenVerificationError(f"Unsupported algorithm in token header: {algorithm}")
     except jwt.ExpiredSignatureError as exc:
         raise TokenVerificationError("Token has expired") from exc
     except jwt.InvalidAudienceError as exc:
@@ -58,10 +65,12 @@ async def verify_token(token: str) -> VerifiedClaims:
     except ValueError as exc:
         raise TokenVerificationError("Token 'sub' claim is not a valid UUID") from exc
 
+    app_metadata = payload.get("app_metadata")
     return VerifiedClaims(
         user_id=user_id,
         email=payload.get("email"),
         role=payload.get("role", "authenticated"),
+        is_admin=isinstance(app_metadata, dict) and app_metadata.get("role") == "admin",
     )
 
 
@@ -107,11 +116,6 @@ async def _verify_jwks(token: str, settings: Any) -> dict[str, Any]:
         issuer=settings.supabase_jwt_issuer,
         options={"require": ["sub", "exp", "iss", "aud"]},
     )
-
-
-async def _verify_rs256(token: str, settings: Any) -> dict[str, Any]:
-    """Legacy alias kept for backward compatibility."""
-    return await _verify_jwks(token, settings)
 
 
 def _find_key(keys: list[dict[str, Any]], kid: str | None, alg: str = "RS256") -> Any:

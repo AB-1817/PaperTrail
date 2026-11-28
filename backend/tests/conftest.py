@@ -23,6 +23,8 @@ os.environ.setdefault("REDIS_URL", "redis://localhost:6379")
 os.environ.setdefault("ENVIRONMENT", "test")
 # Never load the real embedding model in tests, whatever the developer's .env says.
 os.environ["EMBEDDING_BACKEND"] = "hash"
+# One client address makes every test request; the limit has its own test.
+os.environ["RATE_LIMIT"] = "100000/minute"
 
 from app.core.config import Settings
 

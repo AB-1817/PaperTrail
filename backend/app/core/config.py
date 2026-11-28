@@ -103,6 +103,7 @@ class Settings(BaseSettings):
 
     # ── Security ─────────────────────────────────────────────────────────────
     allowed_origins: str = "http://localhost:3000"
+    rate_limit: str = "200/minute"  # per client address, on every route
     pdf_fetch_allowed_domains: str = "arxiv.org,export.arxiv.org,europepmc.org"
 
     # ── Sentry ───────────────────────────────────────────────────────────────

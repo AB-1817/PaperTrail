@@ -5,27 +5,15 @@ on:
     branches: [main, develop]
   pull_request:
     branches: [main, develop]
+  workflow_call:
+
+permissions:
+  contents: read
 
 jobs:
   backend:
-    name: Backend — lint, type-check, test
+    name: Backend — lint, type-check, test, audit
     runs-on: ubuntu-latest
-
-    services:
-      qdrant:
-        image: qdrant/qdrant:v1.12.6
-        ports:
-          - 6333:6333
-      redis:
-        image: redis:7-alpine
-        ports:
-          - 6379:6379
-        options: >-
-          --health-cmd "redis-cli ping"
-          --health-interval 10s
-          --health-timeout 5s
-          --health-retries 5
-
     steps:
       - uses: actions/checkout@v4
 
@@ -35,59 +23,50 @@ jobs:
           python-version: "3.12"
           cache: pip
 
-      - name: Install Supabase CLI
-        uses: supabase/setup-cli@v1
-        with:
-          version: latest
-
-      - name: Start local Supabase
-        run: supabase start
-        working-directory: .
-
-      - name: Apply migrations
-        run: supabase db reset
-        working-directory: .
-
       - name: Install Python dependencies
-        run: |
-          pip install -r requirements.txt
-          pip install -r requirements-dev.txt
+        run: pip install -r requirements.txt -r requirements-dev.txt
         working-directory: backend
 
-      - name: Lint (ruff)
-        run: ruff check app/ tests/
+      - name: Lint
+        run: ruff check .
         working-directory: backend
 
-      - name: Format check (ruff)
-        run: ruff format --check app/ tests/
+      - name: Format check
+        run: ruff format --check .
         working-directory: backend
 
-      - name: Type check (mypy)
-        run: mypy app/
+      - name: Type check
+        run: mypy app
         working-directory: backend
 
-      - name: Run tests
-        env:
-          DATABASE_URL: postgresql+asyncpg://postgres:postgres@localhost:54322/postgres
-          SUPABASE_URL: http://localhost:54321
-          SUPABASE_ANON_KEY: ${{ env.SUPABASE_ANON_KEY }}
-          SUPABASE_SERVICE_ROLE_KEY: ${{ env.SUPABASE_SERVICE_ROLE_KEY }}
-          SUPABASE_JWT_ISSUER: http://localhost:54321/auth/v1
-          SUPABASE_JWT_SECRET: super-secret-jwt-token-with-at-least-32-characters-long
-          QDRANT_URL: http://localhost:6333
-          REDIS_URL: redis://localhost:6379
-          ENVIRONMENT: test
-        run: pytest tests/unit tests/integration tests/security -v --cov=app --cov-report=term-missing
+      # Integration tests start their own PostgreSQL and Qdrant containers. With CI set,
+      # a missing Docker is a failure rather than a skip.
+      - name: Tests
+        run: pytest tests --cov=app --cov-report=term-missing
         working-directory: backend
 
-      - name: Security audit
+      - name: Dependency audit
         run: pip-audit -r requirements.txt -r requirements-dev.txt
         working-directory: backend
 
-  frontend:
-    name: Frontend — type-check, lint, build
+  migrations:
+    name: Migrations on a local Supabase
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
 
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Start Supabase and rebuild the database from the migrations
+        run: |
+          supabase start
+          supabase db reset
+
+  frontend:
+    name: Frontend — type-check, lint, build, audit
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -109,6 +88,7 @@ jobs:
       - name: Lint
         run: npm run lint
         working-directory: frontend
+
       - name: Build
         env:
           # Placeholders: the build only needs the variables to exist.
@@ -118,6 +98,62 @@ jobs:
         run: npm run build
         working-directory: frontend
 
-      - name: Security audit
+      - name: Dependency audit
         run: npm audit --audit-level=high
         working-directory: frontend
+
+  e2e:
+    name: Browser workflows
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache search models
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/papertrail/models
+          key: models-${{ hashFiles('backend/app/core/config.py', 'e2e/stack.py') }}
+
+      - name: Install dependencies
+        run: |
+          pip install -r backend/requirements.txt -r backend/requirements-dev.txt
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run the browser workflows
+        run: python e2e/stack.py
+        env:
+          E2E_LOG_DIR: ${{ runner.temp }}/e2e-logs
+
+      - name: Keep logs of a failed run
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-logs
+          path: ${{ runner.temp }}/e2e-logs
+
+  secrets:
+    name: Secret scan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Scan the history with gitleaks
+        run: |
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2 \
+            detect --source /repo --redact --verbose

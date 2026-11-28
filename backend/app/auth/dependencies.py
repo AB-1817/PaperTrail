@@ -27,6 +27,7 @@ class UserContext:
     user_id: uuid.UUID
     email: str | None
     role: str
+    is_admin: bool = False
 
 
 async def get_current_user(
@@ -57,7 +58,26 @@ async def get_current_user(
         user_id=claims.user_id,
         email=claims.email,
         role=claims.role,
+        is_admin=claims.is_admin,
     )
+
+
+async def get_optional_user(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    db: AsyncSession = Depends(get_db),
+) -> UserContext | None:
+    """The signed-in user on a public route, or None. A bad token is still refused."""
+    if credentials is None:
+        return None
+    return await get_current_user(credentials, db)
+
+
+async def require_admin(user: UserContext = Depends(get_current_user)) -> UserContext:
+    if not user.is_admin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN, detail="This action requires an administrator"
+        )
+    return user
 
 
 async def _ensure_profile(db: AsyncSession, user_id: uuid.UUID) -> None:

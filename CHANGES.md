@@ -1,5 +1,44 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Audit remediation, Phase 9 (security) — 28 November 2026
+
+### Changed
+- A token's algorithm header selects its check: HS256 with the shared secret, ES256 or RS256
+  with the project's published keys.
+- Administrators are users with `app_metadata.role = "admin"`. Evaluation writes and ingestion
+  triggers require one; reading evaluation data requires sign-in; an ingestion job is visible to
+  its owner and administrators.
+- Only a signed-in request fetches and stores an unknown paper. Anonymous requests read what is
+  already stored.
+- Request bodies are limited to 1 MB, counted as they arrive, so a missing or false
+  `Content-Length` does not get past.
+- **The rate limit now works; before this it was never applied.** No middleware enforced it,
+  and `slowapi`'s middleware, tried here, cannot find routes in the installed FastAPI and lets
+  every request through. Requests are now counted before routing, per client address
+  (`RATE_LIMIT`, default 200 per minute). `slowapi` is replaced by `limits`.
+- The readiness route no longer returns database error text.
+- `test_access_control.py` lists the public routes and fails if any other route works without
+  sign-in. It also checks row level security under the Data API role.
+- CI runs the backend, migration, website, browser and secret-scan jobs; `deploy.yml` publishes
+  the backend image; `.pre-commit-config.yaml` scans for secrets before a commit.
+
+### Recorded runs
+```
+ruff check, ruff format --check : clean (169 files)
+mypy app                        : no issues in 113 source files
+pytest tests (CI=1)             : 441 passed
+pip-audit, npm audit            : no known vulnerabilities
+gitleaks detect (git history)   : 30 commits scanned, no leaks
+all 13 migrations, empty PostgreSQL 15.20 (stand-in auth and storage schemas) : applied
+```
+The website sources did not change after the Phase 8 gates. The first run of the new tests had
+2 failures: no route was being checked, and requests over the limit were accepted.
+
+### Not done or not verified
+- Row level security is tested with a stand-in for Supabase's `auth` schema, not on a real
+  local Supabase.
+- The GitHub workflows have never run, and the pre-commit hook is not installed.
+
 ## Audit remediation, Phase 8 (workspace and website) — 28 November 2026
 
 ### Changed

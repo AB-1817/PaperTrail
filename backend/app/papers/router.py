@@ -5,6 +5,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.auth.dependencies import UserContext, get_optional_user
 from app.core.db import get_db
 from app.papers import service
 from app.papers.schemas import PaperListResponse, PaperResponse
@@ -39,6 +40,10 @@ async def get_paper_references(
 async def get_paper(
     paper_id: str,
     db: AsyncSession = Depends(get_db),
+    user: UserContext | None = Depends(get_optional_user),
 ) -> PaperResponse:
-    """Fetch complete metadata for a single research paper by UUID or DOI."""
-    return await service.get_paper(db, paper_id)
+    """Metadata of one paper by UUID, DOI or arXiv id.
+
+    For a signed-in user an unknown DOI or arXiv id is fetched and stored first.
+    """
+    return await service.get_paper(db, paper_id, fetch_unknown=user is not None)

@@ -364,6 +364,7 @@ def main() -> int:
                 "NLI_ONNX_FILE": "onnx/model_quint8_avx2.onnx",
                 "RAG_CANDIDATES": "20",
                 "HARVEST_ENABLED": "false",
+                "RATE_LIMIT": "2000/minute",
                 "RUN_WORKER_IN_API": "false",
                 "UNPAYWALL_EMAIL": "",
                 "CROSSREF_EMAIL": "",

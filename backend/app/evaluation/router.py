@@ -8,11 +8,16 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import UserContext, get_current_user
+from app.auth.dependencies import get_current_user, require_admin
 from app.core.db import get_db
 from app.evaluation import benchmark_manager, experiment_runner, rag_metrics
 
-router = APIRouter(prefix="/evaluation", tags=["evaluation"])
+router = APIRouter(
+    prefix="/evaluation",
+    tags=["evaluation"],
+    dependencies=[Depends(get_current_user)],
+)
+ADMIN = [Depends(require_admin)]
 
 
 class DatasetCreateRequest(BaseModel):
@@ -46,10 +51,9 @@ async def list_datasets(
     return {"data": items, "meta": {"total": len(items)}, "error": None}
 
 
-@router.post("/datasets", status_code=status.HTTP_201_CREATED)
+@router.post("/datasets", status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
 async def create_dataset(
     body: DatasetCreateRequest,
-    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     dataset_id = await benchmark_manager.get_or_create_dataset(
@@ -62,11 +66,14 @@ async def create_dataset(
     return {"data": {"id": dataset_id}, "meta": None, "error": None}
 
 
-@router.post("/datasets/{dataset_id}/judgments", status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/datasets/{dataset_id}/judgments",
+    status_code=status.HTTP_201_CREATED,
+    dependencies=ADMIN,
+)
 async def add_judgment(
     dataset_id: uuid.UUID,
     body: JudgmentCreateRequest,
-    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     await benchmark_manager.add_judgment(
@@ -99,10 +106,9 @@ async def list_experiments(
     return {"data": items, "meta": {"total": len(items)}, "error": None}
 
 
-@router.post("/experiments", status_code=status.HTTP_201_CREATED)
+@router.post("/experiments", status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
 async def create_experiment(
     body: ExperimentCreateRequest,
-    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     exp_id = await experiment_runner.create_experiment(
@@ -115,11 +121,14 @@ async def create_experiment(
     return {"data": {"id": exp_id, "status": "pending"}, "meta": None, "error": None}
 
 
-@router.post("/experiments/{experiment_id}/run", status_code=status.HTTP_202_ACCEPTED)
+@router.post(
+    "/experiments/{experiment_id}/run",
+    status_code=status.HTTP_202_ACCEPTED,
+    dependencies=ADMIN,
+)
 async def run_experiment_endpoint(
     experiment_id: uuid.UUID,
     background_tasks: BackgroundTasks,
-    current_user: UserContext = Depends(get_current_user),
 ) -> dict[str, Any]:
     background_tasks.add_task(experiment_runner.run_experiment_task, str(experiment_id))
     return {"data": {"id": str(experiment_id), "status": "running"}, "meta": None, "error": None}
@@ -159,10 +168,9 @@ async def get_rag_summary(db: AsyncSession = Depends(get_db)) -> dict[str, Any]:
     }
 
 
-@router.post("/rag/judgments", status_code=status.HTTP_201_CREATED)
+@router.post("/rag/judgments", status_code=status.HTTP_201_CREATED, dependencies=ADMIN)
 async def add_rag_judgment(
     body: RagJudgmentRequest,
-    current_user: UserContext = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, Any]:
     stored = await rag_metrics.add_human_judgment(

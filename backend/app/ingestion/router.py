@@ -8,7 +8,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.auth.dependencies import UserContext, get_current_user
+from app.auth.dependencies import UserContext, get_current_user, require_admin
 from app.core.db import get_db
 from app.ingestion.orchestrator import run_ingestion
 
@@ -39,7 +39,7 @@ class IngestionJobResponse(BaseModel):
 async def trigger_ingestion(
     body: IngestionTriggerRequest,
     background_tasks: BackgroundTasks,
-    current_user: UserContext = Depends(get_current_user),
+    current_user: UserContext = Depends(require_admin),
     db: AsyncSession = Depends(get_db),
 ) -> dict[str, str]:
     job_id = str(uuid.uuid4())
@@ -83,6 +83,8 @@ async def get_job_status(
     item = row.mappings().first()
     if not item:
         raise HTTPException(status_code=404, detail="Ingestion job not found")
+    if not current_user.is_admin and str(item["user_id"]) != str(current_user.user_id):
+        raise HTTPException(status_code=403, detail="This job belongs to another user")
 
     return IngestionJobResponse(
         id=str(item["id"]),

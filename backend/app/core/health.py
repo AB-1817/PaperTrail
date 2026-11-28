@@ -37,7 +37,7 @@ async def readiness(
         checks["database"] = "ok"
     except Exception as exc:
         logger.error("health_db_failed", error=str(exc))
-        checks["database"] = f"error: {exc}"
+        checks["database"] = "unavailable"
 
     # Search index. A failure is reported but does not stop the other routes.
     try:

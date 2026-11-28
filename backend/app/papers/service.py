@@ -61,7 +61,9 @@ def _is_uuid(value: str) -> bool:
     return True
 
 
-async def get_paper(db: AsyncSession, paper_id: str) -> PaperResponse:
+async def get_paper(
+    db: AsyncSession, paper_id: str, *, fetch_unknown: bool = True
+) -> PaperResponse:
     """
     Return a stored paper by UUID, DOI or arXiv id.
 
@@ -70,7 +72,7 @@ async def get_paper(db: AsyncSession, paper_id: str) -> PaperResponse:
     """
     try:
         data = await _lookup(db, paper_id)
-        if data is None and not _is_uuid(paper_id):
+        if data is None and fetch_unknown and not _is_uuid(paper_id):
             stored_id = await fetch_and_store_by_id(db, paper_id)
             if stored_id is not None:
                 data = await repository.get_paper_by_id(db, uuid.UUID(stored_id))
