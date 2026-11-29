@@ -1,5 +1,57 @@
 # PaperTrail Implementation Audit & Progress Log (CHANGES.md)
 
+## Live checks with real file storage and a real model — 29 November 2026
+
+### Documents, through the running backend into local Supabase Storage
+Three arXiv PDFs: ReDeEP and Ragas as open access, "Attention Is All You Need" as a user's
+upload. GROBID 0.8.0, local Supabase Storage (not the hosted one).
+```
+processed          : 23 pages / 39 passages in 34 s, 8 / 13 in 11 s, 15 / 22 in 26 s
+buckets            : research-pdfs, research-pdfs, user-documents
+downloaded file    : sha256 equals the stored checksum, all three
+direct file access : refused without a key, by public address, with the browser key and
+                     as another signed-in user, all three
+other user's view  : open-access documents 200, the upload 403
+indexed            : 74 of 74 passages
+failed checks      : 0
+```
+
+### Questions and review sections with `openai/gpt-oss-20b`
+`GROQ_MODEL` was changed in `.env`, and the default in `app/core/config.py` and `.env.example`.
+Eight requests, all listed in [docs/RESULTS_REGISTER.md](docs/RESULTS_REGISTER.md).
+
+### Faults found by these requests, fixed
+- The model's reasoning used the whole output limit and the answer came back empty, which was
+  reported as "insufficient evidence". `gpt-oss` models are now asked for low reasoning effort,
+  and an empty reply is an error (`LLM_EMPTY_ANSWER`).
+- A review section came back with no citations, then with the citations listed after the text.
+  The citation rule and an example are now repeated after the task.
+- A marker written `[ CITAtion:` is now read.
+- The model counted passages as papers. It is told to name papers.
+- **A false "verified":** with no full stops after its citations, a 761-word section was read as
+  one claim and marked verified because one of three citations passed. A citation followed by a
+  capitalized word now ends the sentence; the same text gives 1 verified claim of 4.
+
+### Recorded runs
+```
+ruff check, ruff format --check : clean
+mypy app                        : no issues in 113 source files
+pytest tests (CI=1)             : 448 passed
+```
+
+### Not done or not verified
+- The support check rejects many sentences: 7 of 24 passed. Of three rejected in one answer,
+  a manual comparison found two supported and one partly. Its accuracy is not measured.
+- Review sections comparing methods were cut off at 1,200 output tokens. Asking for short
+  quotes did not prevent it.
+- A provider rate limit is returned as an error, without a retry.
+- The browser tests and the website checks were not rerun after these changes. The website's
+  sources did not change.
+
+### Documentation
+README rewritten, with screenshots of the local website (`docs/images/`). The acceptance
+criteria moved to [docs/STATUS.md](docs/STATUS.md): 52 of 65 met.
+
 ## Live setup updated — 28 and 29 November 2026
 
 ### Online database
@@ -41,7 +93,7 @@ default in `app/core/config.py`.
 - New five-minute demonstration script (docs/DEMO.md) that uses only real data.
 - `.env.example` lists the language model providers and the rate and reranking limits.
 
-### Recorded run: fresh clone of `c49018d`, new Python 3.12 environment
+### Recorded run: fresh clone of `66bc434`, new Python 3.12 environment
 ```
 pip install -r requirements.txt -r requirements-dev.txt : exit 0
 ruff check, ruff format --check                         : clean (169 files)
@@ -180,7 +232,7 @@ overloaded laptop (raised to 60 s in the test stack).
 ruff check, ruff format --check, mypy app : clean
 pytest -q                                 : 329 passed
 ```
-Benchmark numbers (commit `dc4871b`) are in
+Benchmark numbers (commit `0aa597e`) are in
 [docs/RESULTS_REGISTER.md](docs/RESULTS_REGISTER.md). `hybrid_rrf` ranked best; on 50 queries
 `hybrid_rerank` ranked worse than it and took about 38 s per query.
 
@@ -295,7 +347,7 @@ pypdf     : complete, 15 pages, 26 chunks, 5.0 s;  first words on the recorded p
 - Processing runs as an in-process background task (ADR-009 expects Celery here). A restart
   leaves unfinished documents `processing` or `pending`.
 
-## Phase 3 fresh clone (`babd5dc`)
+## Phase 3 fresh clone (`b18f181`)
 ```
 pip install, ruff check, ruff format --check, mypy app : exit 0
 pytest (CI=1)                                          : 175 passed
@@ -403,7 +455,7 @@ database had hidden:
   raised `UnicodeEncodeError` on Windows. Echo is removed and log output is UTF-8.
 
 Gates after the fix (working copy; no frontend file changed since the clean-clone run of
-`e38fdec`):
+`2a1de86`):
 ```
 ruff check .           : All checks passed!
 ruff format --check .  : 139 files already formatted
@@ -472,7 +524,7 @@ npm run type-check / lint       -> exit 0
 npm run build                   -> Compiled successfully; 13/13 static pages
 npm audit --audit-level=high    -> found 0 vulnerabilities
 ```
-Fresh clone of `e38fdec` with a new Python 3.12 virtualenv, `CI=true` (no test may skip):
+Fresh clone of `2a1de86` with a new Python 3.12 virtualenv, `CI=true` (no test may skip):
 ```
 ruff check / format --check     -> All checks passed! / 137 files already formatted
 mypy app                        -> Success: no issues found in 108 source files
@@ -503,7 +555,7 @@ database size 16 MB | throttle backend: redis
 
 ## Audit remediation, Phase 1 (build) — 28 November 2026
 
-Commit under test: `4383ef9`.
+Commit under test: `b3b087e`.
 
 ### Changed
 - Backend: ruff, ruff format and strict mypy are clean. B008 is ignored per file for FastAPI route modules only.

@@ -14,6 +14,26 @@ def test_a_citation_carries_its_quote() -> None:
     assert claims[0].citations == [Citation("c-1", "relies solely on attention")]
 
 
+def test_a_loosely_written_marker_is_still_a_citation() -> None:
+    claims = split_claims('The result holds [ CITAtion: c-1 | "the result holds"].')
+
+    assert [c.text for c in claims] == ["The result holds."]
+    assert claims[0].citations == [Citation("c-1", "the result holds")]
+
+
+def test_a_citation_ends_a_sentence_that_has_no_full_stop() -> None:
+    claims = split_claims(
+        'The first method works [CITATION:a | "x y"] The second one fails [CITATION:b] '
+        "and nobody knows why [CITATION:c] The third is untested"
+    )
+
+    assert [(c.text, [x.evidence_id for x in c.citations]) for c in claims] == [
+        ("The first method works", ["a"]),
+        ("The second one fails and nobody knows why", ["b", "c"]),
+        ("The third is untested", []),
+    ]
+
+
 def test_a_marker_after_the_full_stop_belongs_to_that_sentence() -> None:
     claims = split_claims(
         'The first result holds. [CITATION:a | "x y"] The second result holds [CITATION:b].'

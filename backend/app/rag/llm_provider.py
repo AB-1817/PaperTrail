@@ -216,11 +216,14 @@ class MockProvider:
 class OpenAICompatProvider:
     """Generic OpenAI-compatible provider (Groq, Gemini, OmniRoute, etc.)"""
 
-    def __init__(self, api_key: str, base_url: str, model: str) -> None:
+    def __init__(
+        self, api_key: str, base_url: str, model: str, extra: dict[str, str] | None = None
+    ) -> None:
         self.api_key = api_key
         self.base_url = base_url.rstrip("/")
         self.model_id = model
         self.provider_name = "openai_compat"
+        self.extra = extra or {}  # request fields only some servers or models accept
 
     async def complete(
         self,
@@ -238,6 +241,7 @@ class OpenAICompatProvider:
                         "messages": [{"role": m.role, "content": m.content} for m in messages],
                         "max_tokens": max_tokens,
                         "temperature": temperature,
+                        **self.extra,
                     },
                 )
                 response.raise_for_status()
@@ -252,7 +256,7 @@ class OpenAICompatProvider:
         choice = data["choices"][0]
         usage = data.get("usage") or {}
         return LLMResponse(
-            content=choice["message"]["content"],
+            content=choice["message"].get("content") or "",
             model_id=self.model_id,
             input_tokens=usage.get("prompt_tokens", 0),
             output_tokens=usage.get("completion_tokens", 0),
@@ -287,10 +291,14 @@ def get_llm_provider() -> LLMProvider:
             raise AppError(
                 status_code=503, code="LLM_NOT_CONFIGURED", message="GROQ_API_KEY not set"
             )
+        # gpt-oss models think before answering, and the thinking uses up the output
+        # limit. At the default effort an answer can come back empty.
+        reasoning = settings.groq_model.startswith("openai/gpt-oss")
         return OpenAICompatProvider(
             api_key=settings.groq_api_key,
             base_url="https://api.groq.com/openai/v1",
             model=settings.groq_model,
+            extra={"reasoning_effort": "low"} if reasoning else None,
         )
     if provider == "gemini":
         if not settings.gemini_api_key:

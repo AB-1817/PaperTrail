@@ -11,7 +11,7 @@ project.
 
 | | |
 | --- | --- |
-| Commit | `dc4871b` |
+| Commit | `0aa597e` |
 | Command | `python -m app.evaluation.benchmark --work-dir <empty directory>` on a fresh clone, with a throwaway PostgreSQL 17 and Qdrant 1.12.6 |
 | Embedding | `BAAI/bge-base-en-v1.5` |
 | Sparse | `Qdrant/bm25`, k1 1.2, b 0.75, average length 256, IDF in Qdrant |
@@ -65,3 +65,54 @@ latency and indexing speed are pessimistic. Ranking scores do not depend on load
 ## Answer checking: the support model — 28 November 2026
 
 See the Phase 8 entry in [CHANGES.md](../CHANGES.md).
+
+## Live language model — 29 November 2026
+
+| | |
+| --- | --- |
+| Model | `openai/gpt-oss-20b` on Groq, temperature 0, at most 1,200 output tokens |
+| Library | local, 111 papers; three processed from PDF with GROBID 0.8.0 |
+| Retrieval | `BAAI/bge-base-en-v1.5`, `Xenova/ms-marco-MiniLM-L-6-v2` reranker, 20 candidates |
+| Checking | `cross-encoder/nli-deberta-v3-small` |
+| Code | `87af3d4` plus the fixes made between requests, listed below |
+
+The question: "How can retrieval-augmented generation systems detect or reduce
+hallucinations?" The review: two papers, ReDeEP (arXiv 2410.11414) and Ragas (arXiv
+2309.15217).
+
+### Every request, in order
+
+| # | Request | What came back | Change made afterwards |
+| --- | --- | --- | --- |
+| 1 | question | Empty. All 1,200 output tokens went on reasoning; shown to the user as "insufficient evidence" | Low reasoning effort; an empty reply is now an error |
+| 2 | question | 5 sentences, 5 of 5 quotes found, 2 verified, 457 output tokens | |
+| 3 | overview | 6 sentences, no citations | Citation rule repeated after the task |
+| 4 | overview | Citations listed after the text, none verified | Inline example added; marker read in any case |
+| 5 | overview | 6 sentences, 6 of 6 quotes found, 2 verified; spoke of a third and fourth paper | Rule: name papers, do not number them |
+| 6 | methodologies | Cut off at 1,200 tokens; 3 of 3 quotes found, 1 of 4 verified | |
+| 7 | limitations | 4 of 5 quotes found (one used "..."), 1 of 5 verified | Rule: quotes under 25 words |
+| 8 | methodologies | Quotes of 50 to 365 words, cut off again. With no full stops the section was read as **one claim and marked verified** | Splitter fixed; the same text is now 1 of 4 |
+
+The quote length rule had no effect on request 8.
+
+### The five texts with citations, rechecked with the current splitter
+
+The saved replies were checked again without calling the model.
+
+| Request | Quotes found | Verified |
+| --- | --- | --- |
+| 2, question | 5 of 5 | 2 of 5 |
+| 5, overview | 6 of 6 | 2 of 6 |
+| 6, methodologies | 3 of 3 | 1 of 4 |
+| 7, limitations | 4 of 5 | 1 of 5 |
+| 8, methodologies | 3 of 3 | 1 of 4 |
+| **Total** | **21 of 22** | **7 of 24** |
+
+### What this does and does not show
+- Of the three sentences rejected in request 2, a manual comparison with the source passages
+  found two supported and one partly supported. The other rejected sentences were not judged
+  by hand.
+- A verified sentence in request 7 reported the background motivation of a paper, not a
+  limitation of its work.
+- Prompts changed between requests, the sample is small, and one person did the manual check.
+  These are not accuracy figures.

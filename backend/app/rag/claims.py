@@ -13,13 +13,17 @@ INSUFFICIENT_PHRASE = (
     "The provided literature does not contain sufficient evidence to answer this question."
 )
 
-# [CITATION:id] or [CITATION:id | "words copied from the passage"]
+# [CITATION:id] or [CITATION:id | "words copied from the passage"]. A model has written the
+# word as "[ CITAtion:", so its case and the space before it do not matter.
 _MARKER = re.compile(
-    r"\[CITATION:\s*(?P<id>[A-Za-z0-9_\-]+)\s*" r"(?:\|\s*[\"“](?P<quote>.*?)[\"”]\s*)?\]"
+    r"\[\s*(?i:CITATION)\s*:\s*(?P<id>[A-Za-z0-9_\-]+)\s*"
+    r"(?:\|\s*[\"“](?P<quote>.*?)[\"”]\s*)?\]"
 )
 _PLACEHOLDER = re.compile("\x00(\\d+)\x00")
 _ENDS_BEFORE_MARKERS = re.compile("([.!?])((?:[ \t]*\x00\\d+\x00)+)")
-_SENTENCE_BREAK = re.compile('(?<=[.!?])[ \t]+(?=[A-Z0-9"“(\\[\x00])')
+# A sentence ends at its punctuation, or after its citation when the next word is capitalized:
+# a model has left out the full stops, which made a whole section read as one claim.
+_SENTENCE_BREAK = re.compile('(?<=[.!?])[ \t]+(?=[A-Z0-9"“(\\[\x00])|(?<=\x00)[ \t]+(?=[A-Z])')
 _ABBREVIATIONS = re.compile(r"\b(e\.g|i\.e|et al|vs|cf|Fig|Eq|Sec|approx|resp)\.", re.IGNORECASE)
 _LIST_PREFIX = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+")
 _DOT = "\x01"

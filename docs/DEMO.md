@@ -8,9 +8,11 @@ filled from. Nothing is seeded or made up for the demo.
 1. Start the app as described in the [README](../README.md#run-it-locally).
 2. Let the worker run until the library has a few hundred papers and
    `GET /api/v1/health/ready` reports `search_index: ok`. Indexing takes a while on a laptop.
-3. For steps 7 and 8, configure a language model (`PAPERTRAIL_LLM_PROVIDER`). These steps
-   send passages from papers to that model, and a paid provider charges for it. They have not
-   yet been rehearsed with a real model.
+3. For the last two demonstrations (**Ask** and **Reviews**), configure a language model
+   (`PAPERTRAIL_LLM_PROVIDER`). These steps send passages from papers to that model, and a paid
+   provider charges for it. They have been tried with a real model
+   ([results](RESULTS_REGISTER.md#live-language-model--29-november-2026)), but this script has
+   not been rehearsed from start to finish.
 4. Register once at `http://localhost:3000/register`. A hosted Supabase project may ask you to
    confirm the address.
 5. Process one PDF ahead of time (below), so that the demo does not wait for it.
@@ -55,6 +57,8 @@ running, section names and the comparison matrix are better.
 
 - "Verified" means the quoted words are in the cited passage and a checking model judged that
   the passage supports the sentence. It does not prove the sentence true.
+- "Unverified" does not mean false. The checking model is strict and rejects many correct
+  sentences.
 - Benchmark numbers come from a public biomedical dataset, not from your library.
 - The Evaluation Lab page lists experiments stored in the database the app is connected to.
   The public benchmark runs in a separate, empty database.
