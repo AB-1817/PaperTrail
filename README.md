@@ -12,9 +12,7 @@ checks every sentence against the passage it cites, and marks the ones that fail
 *A real answer from `openai/gpt-oss-20b` over the project's library, recorded on 29 November
 2026 and shown in the website. Two of its five sentences passed the check.*
 
-> **State of the project.** Built and tested on one laptop; not deployed. 52 of the 65
-> acceptance criteria in the [specification](PAPERTRAIL.md) are proven by a test or a
-> recorded run ([status](docs/STATUS.md)). The support check is strict and often rejects
+> **State of the project.** Not deployed. The support check is strict and often rejects
 > sentences that are correct ([known limits](#known-limits)).
 
 ## Contents
@@ -322,7 +320,7 @@ file storage.
 
 **Running it for others**
 
-- Not deployed, and the GitHub workflows have never run.
+- Not deployed.
 - The rate limit is counted per client address in each API process. The website runs searches
   from its own server, so all visitors' searches share one limit.
 - The sign-in session is kept in cookies that page scripts can read (`@supabase/ssr`). The

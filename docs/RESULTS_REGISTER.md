@@ -64,7 +64,19 @@ latency and indexing speed are pessimistic. Ranking scores do not depend on load
 
 ## Answer checking: the support model — 28 November 2026
 
-See the Phase 8 entry in [CHANGES.md](../CHANGES.md).
+`python -m app.evaluation.citation_probe ../e2e/fixtures/papers.json`, run from `backend`:
+30 public abstracts and the model `cross-encoder/nli-deberta-v3-small`. Claims judged
+supported:
+
+| Claim | Count | Passage only | Quoted sentences first (current) |
+| --- | --- | --- | --- |
+| Sentence copied from the abstract | 185 | 2 | 185 |
+| Sentence from another paper | 185 | 2 | 3 |
+| Copied sentence with its first number changed | 27 | 0 | 1 |
+
+Giving the model only the surrounding passage made it reject sentences copied from it, so it
+now judges the quoted sentences first. That also accepts wrong claims slightly more often.
+Copied sentences are the easiest case.
 
 ## Live language model — 29 November 2026
 
